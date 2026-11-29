@@ -22,7 +22,10 @@ const langToggle = document.querySelector("#langToggle");
 const langLabel = document.querySelector("#langLabel");
 const todayCard = document.querySelector("#todayDate");
 const forecastPanel = document.querySelector(".forecast-panel");
-const forecastGrid = document.querySelector("#forecastGrid");
+const weekList = document.querySelector("#weekList");
+const detailsGrid = document.querySelector("#detailsGrid");
+const hourlyStrip = document.querySelector("#hourlyStrip");
+const expectedText = document.querySelector("#expectedText");
 const forecastLocation = document.querySelector("#forecastLocation");
 const forecastRangeLabel = document.querySelector("#forecastRangeLabel");
 const todaySkeleton = document.querySelector("#todaySkeleton");
@@ -31,12 +34,14 @@ const tempWrapper = document.querySelector("#tempWrapper");
 
 //!  >>>>>>>>>>>>>>>>>>>>>today HTML elements<<<<<<<<<<<<<<<<<<<<<<<<<<<<
 const dayName = document.querySelector("#dayName");
+const todayEyebrow = document.querySelector("#todayEyebrow");
 const dayNumber = document.querySelector("#dayNumber");
 const todayMonthOfCity = document.querySelector("#todayMonthOfCity");
 const todayLocation = document.querySelector("#todayLocation");
 const todayTemp = document.querySelector("#todayTemp");
 const todayConditionImg = document.querySelector("#todayConditionImg");
 const todayWeatherDescription = document.querySelector("#todayWeatherDescription");
+const todayFeels = document.querySelector("#todayFeels");
 const todayHumidity = document.querySelector("#todayHumidity");
 const todayWind = document.querySelector("#todayWind");
 const todayWindDirection = document.querySelector("#todayWindDirection");
@@ -57,7 +62,27 @@ const I18N = {
     currentWeather: "CURRENT WEATHER",
     forecastOutlook: "7-DAY OUTLOOK",
     daysAhead: "The days ahead",
-    forecastNote: "Temps shown as high / low. Bars reflect the daily range.",
+    forecastNote: "Tap a day to see its details above.",
+    hourlyLabel: "HOURS AHEAD",
+    expectedLabel: "EXPECTED",
+    detailsLabel: "DETAILS",
+    detailsTitle: "Weather details",
+    feelsLike: "Feels like {temp}°",
+    sunrise: "Sunrise",
+    sunset: "Sunset",
+    uvIndex: "UV index",
+    humidityLabel: "Humidity",
+    rainChanceLabel: "Rain chance",
+    windLabel: "Wind",
+    now: "Now",
+    condClear: "Mostly clear",
+    condCloudy: "Mostly cloudy",
+    condRainy: "Rainy spells",
+    condSnowy: "Snowy spells",
+    condThunder: "Thunderstorms",
+    condFog: "Foggy",
+    expectedSummary: "{cond}. {low}° to {high}° — warmest {warm}.",
+    expectedRain: " Rain possible {when}.",
     copyright:
       'Copyright 2025. Designed by <a href="https://hishamwahba.zya.me" target="_blank" rel="noopener noreferrer">Hisham Wahba.</a> All rights reserved ©',
     daysOutlook: "{n}-DAY OUTLOOK",
@@ -86,7 +111,27 @@ const I18N = {
     currentWeather: "الطقس الحالي",
     forecastOutlook: "توقعات 7 أيام",
     daysAhead: "الأيام القادمة",
-    forecastNote: "الدرجات القصوى / الدنيا. الأشرطة تعرض مدى التغير اليومي.",
+    forecastNote: "اضغط على أي يوم لعرض تفاصيله بالأعلى.",
+    hourlyLabel: "الساعات القادمة",
+    expectedLabel: "التوقعات",
+    detailsLabel: "التفاصيل",
+    detailsTitle: "تفاصيل الطقس",
+    feelsLike: "الإحساس {temp}°",
+    sunrise: "الشروق",
+    sunset: "الغروب",
+    uvIndex: "مؤشر الأشعة",
+    humidityLabel: "الرطوبة",
+    rainChanceLabel: "احتمال المطر",
+    windLabel: "الرياح",
+    now: "الآن",
+    condClear: "صافٍ غالباً",
+    condCloudy: "غائم غالباً",
+    condRainy: "أمطار متقطعة",
+    condSnowy: "ثلوج متقطعة",
+    condThunder: "عاصفة رعدية",
+    condFog: "ضباب",
+    expectedSummary: "{cond}. من {low}° إلى {high}° — الأكثر حرارة {warm}.",
+    expectedRain: " احتمال مطر {when}.",
     copyright: '© 2025 جميع الحقوق محفوظة. تصميم <a href="https://hishamwahba.zya.me" target="_blank" rel="noopener noreferrer">هشام وهبة.</a>',
     daysOutlook: "توقعات {n} أيام",
     today: "اليوم",
@@ -154,6 +199,8 @@ let weatherData;
 let currentQuery = null;
 let lastFetchedQuery = null;
 let searchDebounceTimer;
+// Which day the big card is showing: 0 = today, 1..6 = a tapped week-list row.
+let selectedDayIndex = 0;
 
 const THEME_PREFIX = "theme-";
 const ALL_THEMES = [
@@ -392,19 +439,15 @@ function applyLanguage() {
 
 // ================ Skeleton loader ================
 function renderForecastSkeletons(count = MAX_FORECAST_DAYS) {
-  if (!forecastGrid) return;
-  forecastGrid.innerHTML = Array.from({ length: count })
+  if (!weekList) return;
+  weekList.innerHTML = Array.from({ length: count })
     .map(
       (_, i) => `
-      <div class="forecast-skeleton" style="--i: ${i}">
-        <div class="d-flex justify-content-between">
-          <div class="skeleton skeleton-text w-40"></div>
-          <div class="skeleton skeleton-text w-25"></div>
-        </div>
-        <div class="skeleton skeleton-img-sm mx-auto my-3"></div>
-        <div class="skeleton skeleton-text-xl mx-auto"></div>
-        <div class="skeleton skeleton-text mx-auto w-50"></div>
-        <div class="skeleton skeleton-bar mx-auto mt-3"></div>
+      <div class="week-skeleton" style="--i: ${i}">
+        <div class="skeleton skeleton-text w-40"></div>
+        <div class="skeleton skeleton-text w-25"></div>
+        <div class="skeleton skeleton-img-sm"></div>
+        <div class="skeleton skeleton-text w-25"></div>
       </div>`,
     )
     .join("");
@@ -482,9 +525,24 @@ function hideError() {
 function normalizeForecast(raw, name, country, lang, latitude, longitude) {
   const current = raw.current;
   const daily = raw.daily;
+  const hourly = raw.hourly || {};
   const currentCode = Number(current.weather_code);
   const localDate = String(current.time).slice(0, 10);
   const localHour = String(current.time).slice(11, 16);
+
+  // Flattened hourly series: drives the "hours ahead" strip and the midday
+  // snapshots (humidity / wind / feels-like) shown for a tapped future day.
+  const hourlySeries = (hourly.time || []).map((time, index) => ({
+    time,
+    temp: hourly.temperature_2m?.[index],
+    feels: hourly.apparent_temperature?.[index],
+    code: Number(hourly.weather_code?.[index]),
+    is_day: hourly.is_day?.[index],
+    humidity: hourly.relative_humidity_2m?.[index],
+    wind: hourly.wind_speed_10m?.[index],
+    wind_dir: windCompass(hourly.wind_direction_10m?.[index]),
+    pop: hourly.precipitation_probability?.[index] ?? 0,
+  }));
 
   return {
     location: {
@@ -499,6 +557,7 @@ function normalizeForecast(raw, name, country, lang, latitude, longitude) {
     },
     current: {
       temp_c: current.temperature_2m,
+      feels_like: current.apparent_temperature ?? current.temperature_2m,
       humidity: current.relative_humidity_2m,
       wind_kph: current.wind_speed_10m,
       wind_dir: windCompass(current.wind_direction_10m),
@@ -509,6 +568,7 @@ function normalizeForecast(raw, name, country, lang, latitude, longitude) {
         icon: wmoIcon(currentCode, current.is_day === 1),
       },
     },
+    hourly: hourlySeries,
     forecast: {
       forecastday: daily.time.map((date, index) => {
         const code = Number(daily.weather_code[index]);
@@ -518,6 +578,9 @@ function normalizeForecast(raw, name, country, lang, latitude, longitude) {
             maxtemp_c: daily.temperature_2m_max[index],
             mintemp_c: daily.temperature_2m_min[index],
             chance_of_rain: daily.precipitation_probability_max?.[index] ?? 0,
+            sunrise: daily.sunrise?.[index] || "",
+            sunset: daily.sunset?.[index] || "",
+            uv_index: daily.uv_index_max?.[index],
             condition: {
               code,
               text: wmoText(code, lang),
@@ -562,9 +625,11 @@ async function getData(city, days = FORECAST_DAYS, lang = currentLang) {
     latitude: String(latitude),
     longitude: String(longitude),
     current:
-      "temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,weather_code,is_day",
+      "temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_direction_10m,weather_code,is_day",
+    hourly:
+      "temperature_2m,apparent_temperature,weather_code,is_day,relative_humidity_2m,wind_speed_10m,wind_direction_10m,precipitation_probability",
     daily:
-      "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
+      "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,uv_index_max",
     timezone: "auto",
     forecast_days: String(days),
   });
@@ -603,6 +668,7 @@ async function startApp(city, force = false) {
   if (!force && query.toLowerCase() === lastFetchedQuery && weatherData) return;
 
   currentQuery = query;
+  selectedDayIndex = 0;
   hideError();
   showLoading();
   try {
@@ -626,10 +692,84 @@ async function startApp(city, force = false) {
   }
 }
 
-// ================ Today card ================
+// ================ Selected-day helpers ================
+function dayLabelFor(index, dateStr) {
+  if (index === 0) return t("today");
+  if (index === 1) return t("tomorrow");
+  return weekday(parseApiDate(dateStr));
+}
+
+// "today" / "tomorrow" / "on Thursday" (en) — "اليوم" / "غداً" / "في الخميس" (ar).
+function dayPhrase(index, dateStr, withPreposition) {
+  const label = dayLabelFor(index, dateStr);
+  if (index <= 1) {
+    return currentLang === "ar"
+      ? label
+      : label.charAt(0).toLowerCase() + label.slice(1);
+  }
+  if (!withPreposition) return label;
+  return currentLang === "ar" ? `في ${label}` : `on ${label}`;
+}
+
+function clampSelectedIndex(days) {
+  if (!days.length) return 0;
+  return Math.min(Math.max(selectedDayIndex, 0), days.length - 1);
+}
+
+function hoursForDay(dateStr, remainingOnly) {
+  const hours = (weatherData?.hourly || []).filter(
+    (hour) => String(hour.time).slice(0, 10) === dateStr,
+  );
+  if (!remainingOnly) return hours;
+  const nowHour = Number(String(weatherData?.location?.localtime || "").slice(11, 13));
+  const rest = hours.filter(
+    (hour) => Number(String(hour.time).slice(11, 13)) >= nowHour,
+  );
+  return rest.length ? rest : hours;
+}
+
+function middayHour(dateStr) {
+  const hours = hoursForDay(dateStr, false);
+  return (
+    hours.find((hour) => String(hour.time).slice(11, 13) === "12") ||
+    hours[Math.floor(hours.length / 2)] ||
+    null
+  );
+}
+
+function hourLabel(time) {
+  return `${String(time).slice(11, 13)}:00`;
+}
+
+function fmtClock(time) {
+  if (!time) return "—";
+  const date = new Date(String(time).replace(" ", "T"));
+  if (Number.isNaN(date.getTime())) return "—";
+  return new Intl.DateTimeFormat(dateLocale(), {
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(date);
+}
+
+function windDirLabel(dir) {
+  if (!dir) return "—";
+  return currentLang === "ar" ? WIND_DIR_AR[dir] || dir : dir;
+}
+
+// ================ Today card (shows the selected day) ================
 function todayWeather() {
-  const { location, current } = weatherData;
-  const localDate = new Date(location.localtime.replace(" ", "T"));
+  if (!weatherData || weatherData.error) return;
+  const { location, current, forecast } = weatherData;
+  const days = forecast?.forecastday || [];
+  const index = clampSelectedIndex(days);
+  const dayData = days[index];
+  const isToday = index === 0 || !dayData;
+  const day = dayData?.day;
+
+  const localDate = isToday
+    ? new Date(location.localtime.replace(" ", "T"))
+    : parseApiDate(dayData.date);
+  const midday = dayData ? middayHour(dayData.date) : null;
 
   dayName.textContent = weekday(localDate);
   dayNumber.textContent = localDate.getDate();
@@ -637,15 +777,41 @@ function todayWeather() {
     month: "long",
   });
   todayLocation.textContent = location.name;
-  todayTemp.textContent = Math.round(current.temp_c);
-  todayConditionImg.src = current.condition.icon;
-  todayWeatherDescription.textContent = current.condition.text;
-  todayHumidity.textContent = `${current.humidity}%`;
-  todayWind.textContent = `${Math.round(current.wind_kph)} ${t("windUnit")}`;
-  todayWindDirection.textContent =
-    currentLang === "ar"
-      ? WIND_DIR_AR[current.wind_dir] || current.wind_dir
-      : current.wind_dir;
+
+  const temp = isToday ? current.temp_c : day.maxtemp_c;
+  const conditionText = isToday ? current.condition.text : day.condition.text;
+  todayTemp.textContent = Math.round(temp);
+  todayConditionImg.src = isToday ? current.condition.icon : day.condition.icon;
+  todayConditionImg.alt = conditionText;
+  todayWeatherDescription.textContent = conditionText;
+
+  const feels = isToday ? current.feels_like : midday?.feels;
+  if (todayFeels) {
+    todayFeels.textContent =
+      feels == null || !Number.isFinite(Number(feels))
+        ? ""
+        : t("feelsLike", { temp: Math.round(Number(feels)) });
+  }
+
+  // Footer: live values for today, a midday snapshot for a picked day.
+  const humidity = isToday ? current.humidity : midday?.humidity;
+  const wind = isToday ? current.wind_kph : midday?.wind;
+  const windDir = isToday ? current.wind_dir : midday?.wind_dir;
+  todayHumidity.textContent =
+    humidity == null || !Number.isFinite(Number(humidity))
+      ? "—"
+      : `${Math.round(Number(humidity))}%`;
+  todayWind.textContent =
+    wind == null || !Number.isFinite(Number(wind))
+      ? "—"
+      : `${Math.round(Number(wind))} ${t("windUnit")}`;
+  todayWindDirection.textContent = windDirLabel(windDir);
+
+  if (todayEyebrow) {
+    todayEyebrow.textContent = isToday ? t("currentWeather") : weekday(localDate);
+  }
+
+  renderHourlyStrip(dayData, isToday);
 
   replayAnimation(tempWrapper, "weather-temp-animate");
   replayAnimation(todayConditionImg, "weather-icon-animate");
@@ -653,8 +819,48 @@ function todayWeather() {
   replayAnimation(todayWeatherDescription, "weather-text-animate");
 }
 
-// ================ Full 7-day grid ================
+// Remaining hours of today (or every hour of a picked day), horizontally scrollable.
+function renderHourlyStrip(dayData, isToday) {
+  if (!hourlyStrip) return;
+  if (!dayData) {
+    hourlyStrip.innerHTML = "";
+    return;
+  }
+  const hours = hoursForDay(dayData.date, isToday);
+  if (!hours.length) {
+    hourlyStrip.innerHTML = "";
+    return;
+  }
+  const nowHour = isToday
+    ? Number(String(weatherData.location.localtime).slice(11, 13))
+    : -1;
+
+  hourlyStrip.innerHTML = hours
+    .map((hour) => {
+      const hourNum = Number(String(hour.time).slice(11, 13));
+      const isNow = hourNum === nowHour;
+      const temp =
+        hour.temp == null || !Number.isFinite(Number(hour.temp))
+          ? ""
+          : `${Math.round(Number(hour.temp))}°`;
+      return `
+        <div class="hour-cell${isNow ? " is-now" : ""}">
+          <span class="hour-cell__time">${escapeHTML(isNow ? t("now") : hourLabel(hour.time))}</span>
+          <img
+            class="hour-cell__icon"
+            src="${escapeHTML(wmoIcon(hour.code, hour.is_day !== 0))}"
+            alt="${escapeHTML(wmoText(hour.code, currentLang))}"
+            loading="lazy"
+          />
+          <span class="hour-cell__temp">${escapeHTML(temp)}</span>
+        </div>`;
+    })
+    .join("");
+}
+
+// ================ Forecast column (expected + week list + details) ================
 function forecastWeather() {
+  if (!weatherData || weatherData.error) return;
   const { location, forecast } = weatherData;
   const days = (forecast?.forecastday || []).slice(0, MAX_FORECAST_DAYS);
 
@@ -669,64 +875,195 @@ function forecastWeather() {
   }
 
   if (!days.length) {
-    forecastGrid.innerHTML = `<p class="forecast-empty mb-0">${t("noForecast")}</p>`;
+    if (weekList) {
+      weekList.innerHTML = `<p class="forecast-empty mb-0">${t("noForecast")}</p>`;
+    }
+    if (expectedText) expectedText.textContent = "—";
+    if (detailsGrid) detailsGrid.innerHTML = "";
     return;
   }
 
-  const lows = days.map((d) => d.day.mintemp_c);
-  const highs = days.map((d) => d.day.maxtemp_c);
-  const globalMin = Math.min(...lows);
-  const globalMax = Math.max(...highs);
-  const span = Math.max(globalMax - globalMin, 1);
-  const isArabic = currentLang === "ar";
+  if (expectedText) expectedText.textContent = expectedSummary(days);
+  renderWeekList(days);
+  renderDetails(days);
+}
 
-  forecastGrid.innerHTML = days
+// One short sentence summarising the week ahead (the EXPECTED box).
+function expectedSummary(days) {
+  const votes = {};
+  days.forEach((dayData) => {
+    const category = categoryFromCode(Number(dayData.day.condition.code));
+    votes[category] = (votes[category] || 0) + 1;
+  });
+  const topCategory =
+    Object.entries(votes).sort((a, b) => b[1] - a[1])[0]?.[0] || "clear";
+  const condKey =
+    {
+      clear: "condClear",
+      cloudy: "condCloudy",
+      rainy: "condRainy",
+      snowy: "condSnowy",
+      thunder: "condThunder",
+      foggy: "condFog",
+    }[topCategory] || "condClear";
+
+  const low = Math.min(...days.map((d) => d.day.mintemp_c));
+  const high = Math.max(...days.map((d) => d.day.maxtemp_c));
+
+  let warmIndex = 0;
+  days.forEach((dayData, index) => {
+    if (dayData.day.maxtemp_c > days[warmIndex].day.maxtemp_c) warmIndex = index;
+  });
+
+  let summary = t("expectedSummary", {
+    cond: t(condKey),
+    low: Math.round(low),
+    high: Math.round(high),
+    warm: dayPhrase(warmIndex, days[warmIndex].date, false),
+  });
+
+  let wetIndex = -1;
+  days.forEach((dayData, index) => {
+    const chance = Number(dayData.day.chance_of_rain) || 0;
+    const wettest = wetIndex >= 0 ? Number(days[wetIndex].day.chance_of_rain) || 0 : 0;
+    if (chance >= 50 && chance > wettest) wetIndex = index;
+  });
+  if (wetIndex >= 0) {
+    summary += t("expectedRain", {
+      when: dayPhrase(wetIndex, days[wetIndex].date, true),
+    });
+  }
+  return summary;
+}
+
+// Clickable list of the week's days; tapping one reloads the big card.
+function renderWeekList(days) {
+  if (!weekList) return;
+  const selected = clampSelectedIndex(days);
+
+  weekList.innerHTML = days
     .map((dayData, index) => {
       const date = parseApiDate(dayData.date);
       const day = dayData.day;
-      const dayLabel =
-        index === 0
-          ? t("today")
-          : index === 1
-            ? t("tomorrow")
-            : weekday(date);
-      const start = ((day.mintemp_c - globalMin) / span) * 100;
-      const width = Math.max(((day.maxtemp_c - day.mintemp_c) / span) * 100, 10);
-      const barPos = isArabic
-        ? `right: ${start.toFixed(1)}%`
-        : `left: ${start.toFixed(1)}%`;
-
+      const label = dayLabelFor(index, dayData.date);
+      const rain = Math.round(Number(day.chance_of_rain) || 0);
       return `
-        <article class="forecast-card" style="--i: ${index}">
-          <div class="forecast-card__head">
-            <span class="forecast-card__day">${escapeHTML(dayLabel)}</span>
-            <span class="forecast-card__date">${escapeHTML(shortDate(date))}</span>
-          </div>
+        <button
+          type="button"
+          class="week-row${index === selected ? " is-active" : ""}"
+          data-index="${index}"
+          role="listitem"
+          aria-pressed="${index === selected}"
+        >
+          <span class="week-row__meta">
+            <span class="week-row__day">${escapeHTML(label)}</span>
+            <span class="week-row__date">${escapeHTML(shortDate(date))}</span>
+          </span>
+          <span class="week-row__rain">
+            <i class="fa-solid fa-droplet" aria-hidden="true"></i>${rain}%
+          </span>
           <img
-            class="forecast-card__icon"
+            class="week-row__icon"
             src="${escapeHTML(day.condition.icon)}"
             alt="${escapeHTML(day.condition.text)}"
             loading="lazy"
           />
-          <div class="forecast-card__temps">
-            <span class="forecast-card__max">${Math.round(day.maxtemp_c)}&deg;</span>
-            <span class="forecast-card__min">${Math.round(day.mintemp_c)}&deg;</span>
-          </div>
-          <p class="forecast-card__condition">${escapeHTML(day.condition.text)}</p>
-          <div class="forecast-card__rain">
-            <i class="fa-solid fa-droplet"></i> ${Math.round(day.chance_of_rain || 0)}% ${escapeHTML(t("rainChance"))}
-          </div>
-          <div class="forecast-card__bar">
-            <span style="${barPos}; width: ${width.toFixed(1)}%"></span>
-          </div>
-        </article>`;
+          <span class="week-row__temps">
+            <span class="week-row__max">${Math.round(day.maxtemp_c)}&deg;</span>
+            <span class="week-row__min">${Math.round(day.mintemp_c)}&deg;</span>
+          </span>
+        </button>`;
     })
+    .join("");
+}
+
+// Font Awesome Free has no sunrise/sunset glyphs — draw them as tiny SVGs.
+const SUNRISE_SVG = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 20h20"/><path d="M6.5 20a5.5 5.5 0 0 1 11 0"/><path d="M12 6v5"/><path d="M9 6l3-3 3 3"/></svg>`;
+const SUNSET_SVG = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 20h20"/><path d="M6.5 20a5.5 5.5 0 0 1 11 0"/><path d="M12 3v6"/><path d="M9 6l3 3 3-3"/></svg>`;
+
+// Closing section: sun times, UV, humidity, rain and wind for the selected day.
+function renderDetails(days) {
+  if (!detailsGrid || !days.length) return;
+  const index = clampSelectedIndex(days);
+  const day = days[index].day;
+  const isToday = index === 0;
+  const midday = middayHour(days[index].date);
+  const { current } = weatherData;
+
+  const humidity = isToday ? current.humidity : midday?.humidity;
+  const wind = isToday ? current.wind_kph : midday?.wind;
+  const uv = Number(day.uv_index);
+
+  const items = [
+    { svg: SUNRISE_SVG, label: t("sunrise"), value: fmtClock(day.sunrise) },
+    { svg: SUNSET_SVG, label: t("sunset"), value: fmtClock(day.sunset) },
+    {
+      icon: "fa-sun",
+      label: t("uvIndex"),
+      value: Number.isFinite(uv) ? String(Math.round(uv)) : "—",
+    },
+    {
+      icon: "fa-droplet",
+      label: t("humidityLabel"),
+      value:
+        humidity == null || !Number.isFinite(Number(humidity))
+          ? "—"
+          : `${Math.round(Number(humidity))}%`,
+    },
+    {
+      icon: "fa-umbrella",
+      label: t("rainChanceLabel"),
+      value: `${Math.round(Number(day.chance_of_rain) || 0)}%`,
+    },
+    {
+      icon: "fa-wind",
+      label: t("windLabel"),
+      value:
+        wind == null || !Number.isFinite(Number(wind))
+          ? "—"
+          : `${Math.round(Number(wind))} ${t("windUnit")}`,
+    },
+  ];
+
+  detailsGrid.innerHTML = items
+    .map(
+      (item) => `
+      <div class="detail-item">
+        <span class="detail-item__icon">${
+          item.svg || `<i class="fa-solid ${item.icon}" aria-hidden="true"></i>`
+        }</span>
+        <span class="detail-item__copy">
+          <span class="detail-item__label">${escapeHTML(item.label)}</span>
+          <span class="detail-item__value">${escapeHTML(item.value)}</span>
+        </span>
+      </div>`,
+    )
     .join("");
 }
 
 // ================ Init & events ================
 applyLanguage();
 setInterval(renderLocalTime, 1000);
+
+// Tapping a day in the week list shows it in the big card above.
+if (weekList) {
+  weekList.addEventListener("click", function (event) {
+    const row = event.target.closest(".week-row");
+    if (!row || !weatherData || weatherData.error) return;
+    const index = Number(row.dataset.index);
+    const days = weatherData.forecast?.forecastday || [];
+    if (!Number.isInteger(index) || index < 0 || index >= days.length) return;
+    if (index === clampSelectedIndex(days)) return;
+
+    selectedDayIndex = index;
+    todayWeather();
+    renderWeekList(days.slice(0, MAX_FORECAST_DAYS));
+    renderDetails(days.slice(0, MAX_FORECAST_DAYS));
+    if (todayCard && typeof todayCard.scrollIntoView === "function") {
+      todayCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  });
+}
 
 if (langToggle) {
   langToggle.addEventListener("click", function () {

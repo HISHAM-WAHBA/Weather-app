@@ -54,11 +54,9 @@
         <div class="fx-sun"></div>
         <div class="fx-moon"></div>
         <div class="fx-stars"></div>
-        <div class="fx-cloud fx-cloud--1"></div>
-        <div class="fx-cloud fx-cloud--2"></div>
-        <div class="fx-cloud fx-cloud--3"></div>
-        <div class="fx-rain"></div>
-        <div class="fx-rain fx-rain--2"></div>
+        <div class="fx-cloud fx-cloud--1"><span class="fx-cloud__drops"></span></div>
+        <div class="fx-cloud fx-cloud--2"><span class="fx-cloud__drops"></span></div>
+        <div class="fx-cloud fx-cloud--3"><span class="fx-cloud__drops"></span></div>
         <div class="fx-snow"></div>
         <div class="fx-fog"></div>
         <div class="fx-lightning"></div>
@@ -190,7 +188,7 @@
                 <div
                   class="d-flex justify-content-between align-items-center today-head px-3 py-3"
                 >
-                  <span class="card-eyebrow" data-i18n="currentWeather">CURRENT WEATHER</span>
+                  <span class="card-eyebrow" id="todayEyebrow" data-i18n="currentWeather">CURRENT WEATHER</span>
                   <span class="today-date-pill">
                     <span id="dayNumber">26</span>
                     <span id="todayMonthOfCity">march</span>
@@ -198,7 +196,7 @@
                 </div>
 
                 <div
-                  class="today-body px-4 flex-grow-1 d-flex flex-column justify-content-between"
+                  class="today-body px-4 flex-grow-1 d-flex flex-column"
                 >
                   <div>
                     <p class="today-day mb-1" id="dayName">Saturday</p>
@@ -219,8 +217,23 @@
                     <p id="todayWeatherDescription" class="today-description">
                       clear
                     </p>
+                    <p id="todayFeels" class="today-feels mb-0">—</p>
                   </div>
-                  <div class="d-flex pb-2 todayFooter">
+
+                  <!-- Remaining hours of the selected day -->
+                  <div
+                    class="hourly-head card-eyebrow mt-3"
+                    data-i18n="hourlyLabel"
+                  >
+                    HOURS AHEAD
+                  </div>
+                  <div
+                    id="hourlyStrip"
+                    class="hourly-strip"
+                    aria-label="Hourly forecast"
+                  ></div>
+
+                  <div class="d-flex pb-2 todayFooter mt-auto">
                     <div class="d-flex align-items-center gap-2 me-3">
                       <i class="fa-solid fa-umbrella" aria-hidden="true"></i>
                       <p class="mb-0" id="todayHumidity">20</p>
@@ -240,8 +253,9 @@
             <!-- &>>>>>>>>>>>>>>>>>>>>>>Today card<<<<<<<<<<<<<<<<<<<<<< -->
 
             <!-- *>>>>>>>>>>>>>>>>>>>>>>Forecast panel<<<<<<<<<<<<<<<<<<<<<< -->
-            <div class="col-lg-8 d-flex">
-              <div class="forecast-panel w-100 card-wrapper position-relative">
+            <div class="col-lg-8 d-flex flex-column gap-4">
+              <!-- Expected: short outlook for the coming days -->
+              <div class="forecast-panel card-wrapper position-relative">
                 <div
                   class="forecast-head d-flex justify-content-between align-items-center flex-wrap gap-2"
                 >
@@ -255,15 +269,33 @@
                   <span id="forecastLocation" class="forecast-location">—</span>
                 </div>
 
-                <!-- Forecast cards are generated from the API response -->
-                <div id="forecastGrid" class="forecast-grid"></div>
+                <div class="expected-box">
+                  <span class="expected-label" data-i18n="expectedLabel">EXPECTED</span>
+                  <p id="expectedText" class="expected-text mb-0">—</p>
+                </div>
+
+                <!-- Clickable week list: tapping a day updates the big card -->
+                <div id="weekList" class="week-list" role="list"></div>
 
                 <p class="forecast-note mb-0">
                   <i class="fa-regular fa-lightbulb me-2" aria-hidden="true"></i>
                   <span data-i18n="forecastNote"
-                    >Temps shown as high / low. Bars reflect the daily range.</span
+                    >Tap a day to see its details above.</span
                   >
                 </p>
+              </div>
+
+              <!-- Details: the closing section (sun, humidity, wind, UV…) -->
+              <div class="forecast-panel card-wrapper position-relative">
+                <div class="forecast-head">
+                  <span class="card-eyebrow"
+                    ><span data-i18n="detailsLabel">DETAILS</span></span
+                  >
+                  <h2 class="forecast-title mb-0" data-i18n="detailsTitle">
+                    Weather details
+                  </h2>
+                </div>
+                <div id="detailsGrid" class="details-grid"></div>
               </div>
             </div>
             <!-- *>>>>>>>>>>>>>>>>>>>>>>Forecast panel<<<<<<<<<<<<<<<<<<<<<< -->
