@@ -21,8 +21,8 @@ android {
         applicationId 'com.hishamwahba.weatherapp'
         minSdk 23
         targetSdk 35
-        versionCode 8
-        versionName '1.7'
+        versionCode 9
+        versionName '1.8'
 
         manifestPlaceholders = [admobAppId: admobAppId]
         buildConfigField 'boolean', 'ENABLE_ADS', String.valueOf(adsEnabled)
@@ -62,7 +62,7 @@ android {
         }
     }
 
-    // Output file name includes the version, e.g. "weather-app-v1.7.apk" — no "debug"/"release".
+    // Output file name includes the version, e.g. "weather-app-v1.8.apk" — no "debug"/"release".
     applicationVariants.all { variant ->
         variant.outputs.all {
             outputFileName = "weather-app-v${variant.versionName}.apk"
