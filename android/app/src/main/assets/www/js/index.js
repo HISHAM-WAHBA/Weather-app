@@ -60,6 +60,7 @@ const I18N = {
     oops: "Oops!",
     genericError: "Something went wrong.",
     currentWeather: "CURRENT WEATHER",
+    forecastLabel: "FORECAST",
     forecastOutlook: "7-DAY OUTLOOK",
     daysAhead: "The days ahead",
     forecastNote: "Tap a day to see its details above.",
@@ -109,6 +110,7 @@ const I18N = {
     oops: "عذراً!",
     genericError: "حدث خطأ ما.",
     currentWeather: "الطقس الحالي",
+    forecastLabel: "توقعات",
     forecastOutlook: "توقعات 7 أيام",
     daysAhead: "الأيام القادمة",
     forecastNote: "اضغط على أي يوم لعرض تفاصيله بالأعلى.",
@@ -808,7 +810,7 @@ function todayWeather() {
   todayWindDirection.textContent = windDirLabel(windDir);
 
   if (todayEyebrow) {
-    todayEyebrow.textContent = isToday ? t("currentWeather") : weekday(localDate);
+    todayEyebrow.textContent = isToday ? t("currentWeather") : t("forecastLabel");
   }
 
   renderHourlyStrip(dayData, isToday);
