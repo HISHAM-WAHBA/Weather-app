@@ -10,15 +10,18 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
+import android.database.Cursor;
 import android.graphics.Color;
 import android.net.ConnectivityManager;
 import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.provider.Settings;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
@@ -32,6 +35,8 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.TextView;
 import android.widget.Toast;
+
+import androidx.core.content.FileProvider;
 
 import com.google.android.gms.ads.AdError;
 import com.google.android.gms.ads.AdListener;
@@ -80,6 +85,8 @@ public class MainActivity extends Activity {
     // In-app update download (sideload flavor only).
     private boolean updateDialogShown;
     private long updateDownloadId = -1;
+    private String updateApkFileName;
+    private boolean pendingUpdateInstall;
     private BroadcastReceiver updateDownloadReceiver;
 
     // AdMob (official test IDs until real ones are supplied via CI secrets).
@@ -425,7 +432,7 @@ public class MainActivity extends Activity {
             updateDialogShown = true;
             String notes = release.notes == null ? "" : release.notes.trim();
             if (notes.length() > 160) notes = notes.substring(0, 160) + "…";
-            String message = getString(R.string.update_message, release.version)
+            String message = getString(R.string.update_message, release.version, BuildConfig.VERSION_NAME)
                     + (notes.isEmpty() ? "" : "\n\n" + notes);
             new AlertDialog.Builder(this)
                     .setTitle(R.string.update_title)
@@ -439,7 +446,8 @@ public class MainActivity extends Activity {
 
     /**
      * Downloads the release APK inside the app via DownloadManager, then opens the
-     * system package installer. No REQUEST_INSTALL_PACKAGES permission is needed.
+     * system package installer. On Android 8+ the user may need to allow this app
+     * to install unknown apps once.
      */
     private void downloadUpdate(UpdateChecker.Release release) {
         try {
@@ -452,7 +460,7 @@ public class MainActivity extends Activity {
 
             // Remove old downloaded APKs to keep storage clean.
             try {
-                java.io.File dir = getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS);
+                java.io.File dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
                 if (dir != null && dir.listFiles() != null) {
                     for (java.io.File f : dir.listFiles()) {
                         if (f.getName().startsWith("weather-app-v") && f.getName().endsWith(".apk")) f.delete();
@@ -461,12 +469,14 @@ public class MainActivity extends Activity {
             } catch (Throwable ignored) {
             }
 
+            updateApkFileName = fileName;
+            pendingUpdateInstall = false;
             DownloadManager.Request request = new DownloadManager.Request(Uri.parse(release.downloadUrl));
             request.setMimeType("application/vnd.android.package-archive");
             request.setTitle(getString(R.string.app_name) + " v" + release.version);
             request.setDescription(getString(R.string.update_downloading));
             request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-            request.setDestinationInExternalFilesDir(this, android.os.Environment.DIRECTORY_DOWNLOADS, fileName);
+            request.setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, fileName);
             updateDownloadId = dm.enqueue(request);
 
             registerUpdateDownloadReceiver();
@@ -484,34 +494,99 @@ public class MainActivity extends Activity {
             public void onReceive(Context context, Intent intent) {
                 long id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1);
                 if (id != updateDownloadId) return;
+                if (!isDownloadSuccessful(id)) {
+                    Toast.makeText(MainActivity.this, R.string.update_failed, Toast.LENGTH_LONG).show();
+                    return;
+                }
                 installDownloadedUpdate();
             }
         };
         IntentFilter filter = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
-        if (Build.VERSION.SDK_INT >= 33) {
-            registerReceiver(updateDownloadReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(updateDownloadReceiver, filter, Context.RECEIVER_EXPORTED);
         } else {
             registerReceiver(updateDownloadReceiver, filter);
         }
     }
 
+    private boolean isDownloadSuccessful(long downloadId) {
+        DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+        if (dm == null) return false;
+        Cursor cursor = null;
+        try {
+            cursor = dm.query(new DownloadManager.Query().setFilterById(downloadId));
+            if (cursor != null && cursor.moveToFirst()) {
+                int status = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
+                return status == DownloadManager.STATUS_SUCCESSFUL;
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "Could not read download status", t);
+        } finally {
+            if (cursor != null) cursor.close();
+        }
+        return false;
+    }
+
     private void installDownloadedUpdate() {
         try {
-            DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
-            if (dm == null) return;
-            Uri uri = dm.getUriForDownloadedFile(updateDownloadId);
-            if (uri == null) {
+            java.io.File apk = getDownloadedApkFile();
+            if (apk == null || !apk.exists()) {
                 Toast.makeText(this, R.string.update_failed, Toast.LENGTH_LONG).show();
                 return;
             }
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !getPackageManager().canRequestPackageInstalls()) {
+                pendingUpdateInstall = true;
+                Toast.makeText(this, R.string.update_allow_install, Toast.LENGTH_LONG).show();
+                Intent settings = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:" + getPackageName()));
+                settings.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(settings);
+                return;
+            }
+
+            Uri uri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", apk);
             Intent install = new Intent(Intent.ACTION_VIEW);
             install.setDataAndType(uri, "application/vnd.android.package-archive");
             install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(install);
+            pendingUpdateInstall = false;
         } catch (Throwable t) {
             Log.e(TAG, "Could not launch installer", t);
             Toast.makeText(this, R.string.update_failed, Toast.LENGTH_LONG).show();
         }
+    }
+
+    private java.io.File getDownloadedApkFile() {
+        if (updateApkFileName != null && !updateApkFileName.isEmpty()) {
+            java.io.File dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+            if (dir != null) {
+                java.io.File file = new java.io.File(dir, updateApkFileName);
+                if (file.exists()) return file;
+            }
+        }
+        DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+        if (dm == null) return null;
+        Cursor cursor = null;
+        try {
+            cursor = dm.query(new DownloadManager.Query().setFilterById(updateDownloadId));
+            if (cursor != null && cursor.moveToFirst()) {
+                String localUri = cursor.getString(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_LOCAL_URI));
+                if (localUri != null) {
+                    Uri uri = Uri.parse(localUri);
+                    String path = uri.getPath();
+                    if (path != null) {
+                        java.io.File file = new java.io.File(path);
+                        if (file.exists()) return file;
+                    }
+                }
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "Could not resolve downloaded APK path", t);
+        } finally {
+            if (cursor != null) cursor.close();
+        }
+        return null;
     }
 
     /** Browser fallback if in-app download is unavailable. */
@@ -610,6 +685,15 @@ public class MainActivity extends Activity {
         }
         pendingGeoCallback = null;
         pendingGeoOrigin = null;
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (pendingUpdateInstall && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                && getPackageManager().canRequestPackageInstalls()) {
+            installDownloadedUpdate();
+        }
     }
 
     @Override
