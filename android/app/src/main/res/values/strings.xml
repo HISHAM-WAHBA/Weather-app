@@ -3,6 +3,7 @@
     <string name="app_name">Weather App</string>
     <string name="splash_title">weather app</string>
     <string name="splash_logo_desc">Weather app logo</string>
+    <string name="notifications_enabled">الإشعارات مفعّلة · 7 صباحاً، 12 ظهراً، 6 مساءً، 10 مساءً</string>
 
     <string name="update_title">New version available</string>
     <string name="update_message">A new version (v%1$s) is ready. Current version: v%2$s. It will download inside the app, then Android will ask you to install it.</string>

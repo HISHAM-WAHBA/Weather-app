@@ -38,18 +38,6 @@ import android.widget.Toast;
 
 import androidx.core.content.FileProvider;
 
-import com.google.android.gms.ads.AdError;
-import com.google.android.gms.ads.AdListener;
-import com.google.android.gms.ads.AdRequest;
-import com.google.android.gms.ads.AdView;
-import com.google.android.gms.ads.FullScreenContentCallback;
-import com.google.android.gms.ads.LoadAdError;
-import com.google.android.gms.ads.MobileAds;
-import com.google.android.gms.ads.interstitial.InterstitialAd;
-import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback;
-import com.google.android.ump.ConsentRequestParameters;
-import com.google.android.ump.UserMessagingPlatform;
-
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -57,7 +45,7 @@ import java.nio.charset.StandardCharsets;
 /**
  * Thin native shell around the existing web app.
  * The UI stays 100% HTML/CSS/JS — this class only wires up Android features
- * (permissions, back button, offline fallback, notifications, ads) around a WebView.
+ * (permissions, back button, offline fallback, notifications, updates) around a WebView.
  */
 public class MainActivity extends Activity {
     private static final String TAG = "WeatherApp";
@@ -89,12 +77,6 @@ public class MainActivity extends Activity {
     private boolean pendingUpdateInstall;
     private BroadcastReceiver updateDownloadReceiver;
 
-    // AdMob (official test IDs until real ones are supplied via CI secrets).
-    private AdView adView;
-    private InterstitialAd interstitialAd;
-    private boolean adsInitialized;
-    private boolean interstitialShown;
-
     @SuppressLint("SetJavaScriptEnabled")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -125,7 +107,6 @@ public class MainActivity extends Activity {
             webView.setSaveEnabled(false);
             initSplash();
             appSkinJs = readAssetFile("app-skin.js");
-            if (BuildConfig.ENABLE_ADS) initAds();
 
             WebSettings settings = webView.getSettings();
             settings.setJavaScriptEnabled(true);       // the weather app is JS-driven
@@ -136,8 +117,9 @@ public class MainActivity extends Activity {
             settings.setSupportZoom(false);
             settings.setBuiltInZoomControls(false);
             settings.setDisplayZoomControls(false);
-            // Always fetch the live Vercel files so website edits show up at once.
-            settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
+            // Light cache: static files load from disk, while Vercel's
+            // must-revalidate header keeps the live HTML current on every launch.
+            settings.setCacheMode(WebSettings.LOAD_DEFAULT);
             webView.setBackgroundColor(0xFF080D1C);
             webView.setVerticalScrollBarEnabled(false);
             webView.setHorizontalScrollBarEnabled(false);
@@ -202,7 +184,7 @@ public class MainActivity extends Activity {
             loadStartUrl();
             // Play builds must not prompt users to install an APK from outside the store.
             if (BuildConfig.ENABLE_SELF_UPDATE) checkForUpdate();
-            // Re-arm the 7 AM / 10 PM job if it was enabled on a previous session.
+            // Re-arm the four daily jobs if they were enabled on a previous session.
             NotificationScheduler.scheduleNext(this);
         } catch (Throwable t) {
             Log.e(TAG, "Startup failed", t);
@@ -320,107 +302,7 @@ public class MainActivity extends Activity {
         }
         Prefs.setNotificationsEnabled(this, true);
         NotificationScheduler.scheduleNext(this);
-        Toast.makeText(this, "الإشعارات مفعّلة · 7 صباحاً و10 مساءً", Toast.LENGTH_SHORT).show();
-    }
-
-    /** Called automatically whenever the web page shows a city's weather. */
-    void onCityLoaded() {
-        if (!BuildConfig.ENABLE_ADS) return;
-        // Slight delay so the interstitial never covers the splash/first paint.
-        mainHandler.postDelayed(() -> {
-            if (isFinishing() || interstitialShown || interstitialAd == null) return;
-            interstitialShown = true;
-            try {
-                interstitialAd.setFullScreenContentCallback(new FullScreenContentCallback() {
-                    @Override
-                    public void onAdDismissedFullScreenContent() {
-                        interstitialAd = null;
-                        loadInterstitial();
-                    }
-
-                    @Override
-                    public void onAdFailedToShowFullScreenContent(AdError error) {
-                        interstitialAd = null;
-                        loadInterstitial();
-                    }
-                });
-                interstitialAd.show(this);
-            } catch (Throwable t) {
-                Log.w(TAG, "Could not show interstitial", t);
-                interstitialAd = null;
-            }
-        }, 9000);
-    }
-
-    // ================= AdMob =================
-
-    private void initAds() {
-        try {
-            ConsentRequestParameters params = new ConsentRequestParameters.Builder()
-                    .setTagForUnderAgeOfConsent(false)
-                    .build();
-            UserMessagingPlatform.getConsentInformation(this).requestConsentInfoUpdate(
-                    this,
-                    params,
-                    () -> UserMessagingPlatform.loadAndShowConsentFormIfRequired(
-                            this, error -> initializeMobileAds()),
-                    error -> initializeMobileAds());
-            // Never block ads forever if the consent backend is unreachable.
-            mainHandler.postDelayed(this::initializeMobileAds, 5000);
-        } catch (Throwable t) {
-            Log.w(TAG, "Consent flow failed", t);
-            initializeMobileAds();
-        }
-    }
-
-    private void initializeMobileAds() {
-        if (adsInitialized) return;
-        adsInitialized = true;
-        try {
-            MobileAds.initialize(this, status -> runOnUiThread(() -> {
-                loadBanner();
-                loadInterstitial();
-            }));
-        } catch (Throwable t) {
-            Log.w(TAG, "AdMob init failed", t);
-        }
-    }
-
-    private void loadBanner() {
-        try {
-            adView = findViewById(R.id.adView);
-            if (adView == null) return;
-            adView.setAdUnitId(BuildConfig.ADMOB_BANNER_ID);
-            adView.setAdListener(new AdListener() {
-                @Override
-                public void onAdLoaded() {
-                    if (adView != null) adView.setVisibility(View.VISIBLE);
-                }
-            });
-            adView.loadAd(new AdRequest.Builder().build());
-        } catch (Throwable t) {
-            Log.w(TAG, "Banner load failed", t);
-        }
-    }
-
-    private void loadInterstitial() {
-        try {
-            InterstitialAd.load(this, BuildConfig.ADMOB_INTERSTITIAL_ID,
-                    new AdRequest.Builder().build(),
-                    new InterstitialAdLoadCallback() {
-                        @Override
-                        public void onAdLoaded(InterstitialAd ad) {
-                            interstitialAd = ad;
-                        }
-
-                        @Override
-                        public void onAdFailedToLoad(LoadAdError error) {
-                            interstitialAd = null;
-                        }
-                    });
-        } catch (Throwable t) {
-            Log.w(TAG, "Interstitial load failed", t);
-        }
+        Toast.makeText(this, R.string.notifications_enabled, Toast.LENGTH_SHORT).show();
     }
 
     // ================= Update / navigation / fallback =================
@@ -668,7 +550,7 @@ public class MainActivity extends Activity {
             if (granted) {
                 Prefs.setNotificationsEnabled(this, true);
                 NotificationScheduler.scheduleNext(this);
-                Toast.makeText(this, "الإشعارات مفعّلة · 7 صباحاً و10 مساءً", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, R.string.notifications_enabled, Toast.LENGTH_SHORT).show();
             } else {
                 Toast.makeText(this, "الموافقة على الإشعارات مطلوبة", Toast.LENGTH_LONG).show();
             }

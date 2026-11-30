@@ -9,6 +9,7 @@ import android.content.Intent;
 import android.os.Build;
 import android.util.Log;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
@@ -18,41 +19,117 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 
-/** Fetches the weather for the last searched city and posts one notification. */
+/** Fetches the last city's weather and posts one of the four daily notifications. */
 final class WeatherWorker {
     private static final String TAG = "WeatherApp";
     private static final String CHANNEL_ID = "weather_daily";
-    private static final int NOTIFICATION_ID = 1001;
 
     private WeatherWorker() {
     }
 
-    static void refreshAndNotify(Context context) {
+    static void refreshAndNotify(Context context, int hour) {
         try {
             if (!Prefs.notificationsEnabled(context) || !Prefs.hasCity(context)) return;
 
             String url = "https://api.open-meteo.com/v1/forecast?latitude="
                     + Prefs.latitude(context) + "&longitude=" + Prefs.longitude(context)
-                    + "&current=temperature_2m,weather_code&timezone=auto";
+                    + "&current=temperature_2m,weather_code,is_day"
+                    + "&daily=temperature_2m_max,temperature_2m_min"
+                    + "&timezone=auto&forecast_days=1";
             JSONObject json = new JSONObject(fetch(url));
             JSONObject current = json.optJSONObject("current");
             if (current == null) return;
 
             double temp = current.optDouble("temperature_2m", Double.NaN);
             int code = current.optInt("weather_code", -1);
+            boolean isDay = current.optInt("is_day", 1) == 1;
             boolean arabic = "ar".equals(Prefs.language(context));
+
+            String[] highLow = readTodayHighLow(json, String.valueOf(current.optString("time", "")));
             String city = Prefs.city(context);
-            String title = city.isEmpty()
+            String place = city.isEmpty()
                     ? (arabic ? "تطبيق الطقس" : "Weather")
                     : (arabic ? "الطقس في " + city : "Weather in " + city);
+            String title = place + " · " + slotLabel(hour, arabic);
             String tempText = Double.isNaN(temp) ? "--°" : Math.round(temp) + "°";
-            String body = tempText + " · " + conditionText(code, arabic);
+            String condition = conditionText(code, arabic);
+            String range = arabic
+                    ? "العظمى " + highLow[0] + "° · الصغرى " + highLow[1] + "°"
+                    : "High " + highLow[0] + "° · Low " + highLow[1] + "°";
+            String nowLabel = arabic ? "الآن" : "Now";
+            String summary = tempText + " · " + condition + " · " + range;
+            String bigText = nowLabel + ": " + tempText + " · " + condition + "\n" + range;
 
-            postNotification(context, title, body);
+            // Distinct IDs keep all four daily notifications visible instead of replacing each other.
+            postNotification(context, title, summary, bigText, iconFor(code, isDay), 1000 + hour);
         } catch (Throwable t) {
             // A failed fetch must not retry endlessly — the next slot will try again.
             Log.w(TAG, "Weather notification fetch failed", t);
         }
+    }
+
+    /** Returns {max, min} for today, falling back to "--" when Open-Meteo omits them. */
+    private static String[] readTodayHighLow(JSONObject json, String currentTime) {
+        String today = currentTime.length() >= 10 ? currentTime.substring(0, 10) : "";
+        JSONObject daily = json.optJSONObject("daily");
+        int index = 0;
+        if (daily != null && !today.isEmpty()) {
+            JSONArray times = daily.optJSONArray("time");
+            if (times != null) {
+                for (int i = 0; i < times.length(); i++) {
+                    if (today.equals(times.optString(i))) {
+                        index = i;
+                        break;
+                    }
+                }
+            }
+        }
+        String max = valueAt(daily == null ? null : daily.optJSONArray("temperature_2m_max"), index);
+        String min = valueAt(daily == null ? null : daily.optJSONArray("temperature_2m_min"), index);
+        return new String[]{max, min};
+    }
+
+    private static String valueAt(JSONArray values, int index) {
+        if (values == null || index < 0 || index >= values.length()) return "--";
+        Object value = values.opt(index);
+        if (value == null || JSONObject.NULL.equals(value)) return "--";
+        if (value instanceof Number) return String.valueOf(Math.round(((Number) value).doubleValue()));
+        String text = String.valueOf(value).trim();
+        if (text.isEmpty() || "null".equalsIgnoreCase(text)) return "--";
+        try {
+            return String.valueOf(Math.round(Double.parseDouble(text)));
+        } catch (NumberFormatException ignored) {
+            return text;
+        }
+    }
+
+    private static String slotLabel(int hour, boolean arabic) {
+        if (arabic) {
+            if (hour == 7) return "7 صباحاً";
+            if (hour == 12) return "12 ظهراً";
+            if (hour == 18) return "6 مساءً";
+            return "10 مساءً";
+        }
+        if (hour == 7) return "7 AM";
+        if (hour == 12) return "12 PM";
+        if (hour == 18) return "6 PM";
+        return "10 PM";
+    }
+
+    private static int iconFor(int code, boolean isDay) {
+        if (code >= 95) return R.drawable.ic_stat_thunder;
+        if ((code >= 71 && code <= 77) || code == 85 || code == 86) return R.drawable.ic_stat_snow;
+        if ((code >= 51 && code <= 57) || (code >= 61 && code <= 67) || (code >= 80 && code <= 82)) {
+            return R.drawable.ic_stat_rain;
+        }
+        if (code == 45 || code == 48) return R.drawable.ic_stat_fog;
+        if (code == 0 || code == 1) {
+            return isDay ? R.drawable.ic_stat_clear_day : R.drawable.ic_stat_clear_night;
+        }
+        if (code == 2) {
+            return isDay ? R.drawable.ic_stat_partly_cloudy_day : R.drawable.ic_stat_partly_cloudy_night;
+        }
+        return R.drawable.ic_stat_cloudy;
     }
 
     private static String fetch(String urlString) throws IOException {
@@ -75,7 +152,8 @@ final class WeatherWorker {
         }
     }
 
-    private static void postNotification(Context context, String title, String body) {
+    private static void postNotification(Context context, String title, String summary,
+                                         String bigText, int smallIcon, int notificationId) {
         NotificationManager manager =
                 (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         if (manager == null) return;
@@ -84,7 +162,7 @@ final class WeatherWorker {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationChannel channel = new NotificationChannel(
                     CHANNEL_ID, "Weather updates", NotificationManager.IMPORTANCE_DEFAULT);
-            channel.setDescription("Daily weather at 7 AM and 10 PM");
+            channel.setDescription("Four updates daily: 7 AM, noon, 6 PM and 10 PM");
             manager.createNotificationChannel(channel);
         }
 
@@ -97,15 +175,16 @@ final class WeatherWorker {
                 ? new Notification.Builder(context, CHANNEL_ID)
                 : new Notification.Builder(context);
         Notification notification = builder
-                .setSmallIcon(R.drawable.ic_stat_weather)
+                .setSmallIcon(smallIcon)
                 .setContentTitle(title)
-                .setContentText(body)
+                .setContentText(summary)
+                .setStyle(new Notification.BigTextStyle().bigText(bigText))
                 .setContentIntent(pending)
                 .setAutoCancel(true)
                 .build();
 
         try {
-            manager.notify(NOTIFICATION_ID, notification);
+            manager.notify(notificationId, notification);
         } catch (Throwable t) {
             Log.w(TAG, "Could not post notification", t);
         }

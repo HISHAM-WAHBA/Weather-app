@@ -645,7 +645,7 @@ async function getData(city, days = FORECAST_DAYS, lang = currentLang) {
   return normalizeForecast(raw, name, country, lang, latitude, longitude);
 }
 
-// Native Android apps remember this city for the 7 AM / 10 PM notifications.
+// Native Android apps remember this city for the four daily notifications.
 // On the website window.WeatherBridge does not exist, so this is a harmless no-op.
 function rememberCityForApp(data) {
   try {
@@ -664,6 +664,30 @@ function rememberCityForApp(data) {
   }
 }
 
+// The app can hand the last saved city back to the page. Starting with it avoids
+// two network fetches on every launch (default city, then device location).
+function appSavedCity() {
+  try {
+    const bridge = window.WeatherBridge;
+    if (!bridge || typeof bridge.getLastCity !== "function") return null;
+    const raw = String(bridge.getLastCity() || "").trim();
+    if (!raw) return null;
+    const saved = JSON.parse(raw);
+    const latitude = Number(saved.latitude);
+    const longitude = Number(saved.longitude);
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
+    return {
+      latitude,
+      longitude,
+      name: String(saved.name || ""),
+      country: String(saved.country || ""),
+      query: `${latitude},${longitude}`,
+    };
+  } catch (err) {
+    return null;
+  }
+}
+
 async function startApp(city, force = false) {
   const query = String(city).trim();
   if (!query) return;
@@ -677,6 +701,13 @@ async function startApp(city, force = false) {
     weatherData = await getData(query, FORECAST_DAYS, currentLang);
     if (!weatherData.error) {
       lastFetchedQuery = query.toLowerCase();
+      // A coordinates query would otherwise say "Your location"; restore the
+      // friendly city name saved by the app before rendering and re-saving it.
+      const saved = appSavedCity();
+      if (saved && query === saved.query) {
+        if (saved.name) weatherData.location.name = saved.name;
+        if (saved.country) weatherData.location.country = saved.country;
+      }
       rememberCityForApp(weatherData);
       applyWeatherTheme(weatherData);
       replayCardAnimations();
@@ -1075,13 +1106,15 @@ if (langToggle) {
   });
 }
 
-// Load a default city first. Waiting for GPS before rendering used to leave the
-// screen stuck on "Fetching weather data..." when permission was pending/denied.
-startApp("Cairo");
+// In the app, resume the last city so startup needs only one forecast request.
+// The website has no bridge and keeps the original Cairo-first behaviour.
+const savedCity = appSavedCity();
+startApp(savedCity ? savedCity.query : "Cairo");
 
-// Then try to upgrade to the device location. Options + a hard guard make sure
-// the app never depends on GPS (some WebViews ignore the timeout option).
+// Then try to upgrade to the device location. The app skips this when a saved
+// city exists, so it never fetches Cairo and GPS back-to-back.
 function detectDeviceLocation() {
+  if (savedCity) return;
   if (!navigator.geolocation || typeof navigator.geolocation.getCurrentPosition !== "function") {
     return;
   }

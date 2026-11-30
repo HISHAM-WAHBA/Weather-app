@@ -2,17 +2,6 @@ plugins {
     id 'com.android.application'
 }
 
-// AdMob IDs can be overridden from CI (GitHub Secrets) without changing code.
-// The official Google test IDs are the safe defaults.
-def admobAppId = (project.findProperty('admobAppId') ?: System.getenv('ADMOB_APP_ID') ?: 'ca-app-pub-3940256099942544~3347511713').toString()
-def admobBannerId = (project.findProperty('admobBannerId') ?: System.getenv('ADMOB_BANNER_ID') ?: 'ca-app-pub-3940256099942544/6300978111').toString()
-def admobInterstitialId = (project.findProperty('admobInterstitialId') ?: System.getenv('ADMOB_INTERSTITIAL_ID') ?: 'ca-app-pub-3940256099942544/1033173712').toString()
-
-// Ads are OFF until real AdMob IDs + a payment method are ready.
-// Flip this back on with GitHub Secret ENABLE_ADS=true (or -PenableAds=true)
-// together with the three real IDs — no code change needed.
-def adsEnabled = (project.findProperty('enableAds') ?: System.getenv('ENABLE_ADS') ?: 'false').toString().toBoolean()
-
 android {
     namespace 'com.hishamwahba.weatherapp'
     compileSdk 35
@@ -21,16 +10,11 @@ android {
         applicationId 'com.hishamwahba.weatherapp'
         minSdk 23
         targetSdk 35
-        versionCode 10
-        versionName '1.9'
-
-        manifestPlaceholders = [admobAppId: admobAppId]
-        buildConfigField 'boolean', 'ENABLE_ADS', String.valueOf(adsEnabled)
-        buildConfigField 'String', 'ADMOB_BANNER_ID', '"' + admobBannerId + '"'
-        buildConfigField 'String', 'ADMOB_INTERSTITIAL_ID', '"' + admobInterstitialId + '"'
+        versionCode 11
+        versionName '2.0'
     }
 
-    // sideload: GitHub self-update stays on (browser download link).
+    // sideload: GitHub self-update stays on (in-app download + installer).
     // play:      self-update off — Play policy forbids updating outside the store.
     flavorDimensions 'distribution'
     productFlavors {
@@ -62,7 +46,7 @@ android {
         }
     }
 
-    // Output file name includes the version, e.g. "weather-app-v1.8.apk" — no "debug"/"release".
+    // Output file name includes the version, e.g. "weather-app-v2.0.apk".
     applicationVariants.all { variant ->
         variant.outputs.all {
             outputFileName = "weather-app-v${variant.versionName}.apk"
@@ -81,11 +65,7 @@ android {
 }
 
 dependencies {
-    // Daily 7 AM / 10 PM weather notifications use the framework AlarmManager,
-    // so no background-work library is needed here.
-    // AdMob + UMP are kept for an easy re-enable (ENABLE_ADS=true), but
-    // MainActivity never initializes them when BuildConfig.ENABLE_ADS is false.
+    // Four daily weather notifications use the framework AlarmManager, so no
+    // background-work, ads, or consent library is needed anymore.
     implementation 'androidx.core:core:1.13.1'
-    implementation 'com.google.android.gms:play-services-ads:24.4.0'
-    implementation 'com.google.android.ump:user-messaging-platform:2.2.0'
 }

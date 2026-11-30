@@ -3,6 +3,8 @@ package com.hishamwahba.weatherapp;
 import android.util.Log;
 import android.webkit.JavascriptInterface;
 
+import org.json.JSONObject;
+
 /**
  * Optional bridge exposed to the WebView as window.WeatherBridge.
  * On the Vercel website this object simply does not exist, so the same JS file
@@ -27,7 +29,27 @@ public class WeatherBridge {
         } catch (Throwable t) {
             Log.w(TAG, "Could not store last city", t);
         }
-        activity.onCityLoaded();
+    }
+
+    /**
+     * Lets the page start with the remembered city instead of fetching Cairo and
+     * then immediately re-fetching the device location. Returns "" on the
+     * website (where this bridge does not exist) and on a fresh install.
+     */
+    @JavascriptInterface
+    public String getLastCity() {
+        try {
+            if (!Prefs.hasCity(activity)) return "";
+            JSONObject city = new JSONObject();
+            city.put("latitude", Prefs.latitude(activity));
+            city.put("longitude", Prefs.longitude(activity));
+            city.put("name", Prefs.city(activity));
+            city.put("country", Prefs.country(activity));
+            return city.toString();
+        } catch (Throwable t) {
+            Log.w(TAG, "Could not read last city", t);
+            return "";
+        }
     }
 
     @JavascriptInterface
