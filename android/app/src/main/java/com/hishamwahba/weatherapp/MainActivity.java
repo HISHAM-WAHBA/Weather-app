@@ -349,13 +349,14 @@ public class MainActivity extends Activity {
 
     /** Sends an update-check result to window.onAppUpdateResult in the WebView. */
     private void postUpdateResult(String payload) {
-        String js;
+        String computed;
         try {
-            js = "window.onAppUpdateResult && window.onAppUpdateResult("
+            computed = "window.onAppUpdateResult && window.onAppUpdateResult("
                     + JSONObject.quote(payload) + ");";
         } catch (Throwable t) {
-            js = "window.onAppUpdateResult && window.onAppUpdateResult('{}');";
+            computed = "window.onAppUpdateResult && window.onAppUpdateResult('{}');";
         }
+        final String js = computed;
         WebView view = webView;
         if (view != null) view.post(() -> view.evaluateJavascript(js, null));
     }
