@@ -313,14 +313,17 @@
 
         <div class="settings-group">
           <p class="settings-group__label" data-i18n="settingsGeneral">General</p>
-          <button id="langToggle" class="settings-row settings-row--button" type="button" aria-label="Switch language" title="Switch language">
+          <div class="settings-row">
             <span class="settings-row__icon"><i class="fa-solid fa-language" aria-hidden="true"></i></span>
             <span class="settings-row__body">
               <span class="settings-row__title" data-i18n="language">Language</span>
-              <span class="settings-row__sub" id="languageCurrent">English / العربية</span>
+              <span class="settings-row__sub" id="languageCurrent">English</span>
             </span>
-            <span class="settings-row__value" id="langLabel">ع</span>
-          </button>
+            <select id="languageSelect" class="settings-select" aria-label="Language">
+              <option value="en">English</option>
+              <option value="ar">العربية</option>
+            </select>
+          </div>
           <a class="settings-row" href="privacy.html">
             <span class="settings-row__icon"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i></span>
             <span class="settings-row__body">
@@ -340,6 +343,14 @@
               <span class="settings-row__sub" id="checkUpdatesSub" data-i18n="checkUpdatesHint">Tap to see if a newer version is available.</span>
             </span>
             <span class="settings-row__value settings-row__value--version" id="appVersionValue" dir="ltr">—</span>
+          </button>
+          <button class="settings-row settings-row--update" type="button" id="updateNowBtn" hidden>
+            <span class="settings-row__icon"><i class="fa-solid fa-cloud-arrow-down" aria-hidden="true"></i></span>
+            <span class="settings-row__body">
+              <span class="settings-row__title" data-i18n="updateNow">Update now</span>
+              <span class="settings-row__sub" id="updateNowSub"></span>
+            </span>
+            <i class="fa-solid fa-arrow-up-right-from-square settings-row__chevron" aria-hidden="true"></i>
           </button>
         </div>
 
@@ -374,11 +385,11 @@
         <div class="settings-group">
           <p class="settings-group__label" data-i18n="supportDev">Support the developer</p>
           <p class="settings-group__hint" data-i18n="supportHint">The app is completely free. If it helped you, a small donation means a lot.</p>
-          <button class="settings-row settings-row--button" type="button" id="copyWalletBtn" data-copy="01553579114">
+          <button class="settings-row settings-row--button" type="button" id="copyWalletBtn" data-copy="01005862318">
             <span class="settings-row__icon settings-row__icon--donate"><i class="fa-solid fa-wallet" aria-hidden="true"></i></span>
             <span class="settings-row__body">
               <span class="settings-row__title" data-i18n="wallet">E-wallet number</span>
-              <span class="settings-row__sub" dir="ltr">01553579114</span>
+              <span class="settings-row__sub" dir="ltr">01005862318</span>
             </span>
             <span class="settings-row__value settings-row__value--copy" id="copyWalletLabel" data-i18n="copy">Copy</span>
           </button>
@@ -388,7 +399,7 @@
               <span class="settings-row__title">InstaPay</span>
               <span class="settings-row__sub" data-i18n="instapaySub">Send support on InstaPay to this number.</span>
             </span>
-            <span class="settings-row__value" dir="ltr">01553579114</span>
+            <span class="settings-row__value" dir="ltr">01005862318</span>
           </div>
         </div>
 

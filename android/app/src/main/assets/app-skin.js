@@ -31,9 +31,6 @@
       "html,body{scrollbar-width:none!important;-ms-overflow-style:none!important}",
       "html::-webkit-scrollbar,body::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}",
       "body{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))!important}",
-      "#appVersionBadge{position:fixed;left:0;right:0;bottom:calc(100px + env(safe-area-inset-bottom,0px));z-index:9999;text-align:center;",
-      "font:500 11px/1.2 Poppins,sans-serif;letter-spacing:.4px;color:rgba(165,180,207,.78);",
-      "text-shadow:0 1px 4px rgba(0,0,0,.75);pointer-events:none;user-select:none}",
       // App-only performance skin: keep the weather scenery, drop expensive blur/shadows.
       ".form-control,.todayDate,.forecast-panel{backdrop-filter:none!important;",
       "-webkit-backdrop-filter:none!important;background-color:rgba(13,20,40,.92)!important}",
@@ -59,16 +56,7 @@
     (document.head || document.documentElement).appendChild(style);
   }
 
-  // 3) Version name pinned above the bottom navbar (never shown on the website).
-  var version = String(window.APP_VERSION || "").trim();
-  if (version && !document.getElementById("appVersionBadge")) {
-    var badge = document.createElement("div");
-    badge.id = "appVersionBadge";
-    badge.textContent = "weather app v" + version;
-    (document.body || document.documentElement).appendChild(badge);
-  }
-
-  // 4) Bottom-nav alerts button uses the Android bridge when running inside the app.
+  // 3) Bottom-nav alerts button uses the Android bridge when running inside the app.
   var bell = document.getElementById("appBellBtn");
   var bridge = window.WeatherBridge;
   if (bell && bridge) {

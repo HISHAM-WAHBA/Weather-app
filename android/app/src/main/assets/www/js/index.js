@@ -18,8 +18,7 @@ const errorMessage = document.querySelector("#errorMessage");
 const forecastContainer = document.querySelector("#forecastContainer");
 const weatherSection = document.querySelector("#weatherSection");
 const weatherEffects = document.querySelector("#weatherEffects");
-const langToggle = document.querySelector("#langToggle");
-const langLabel = document.querySelector("#langLabel");
+const languageSelect = document.querySelector("#languageSelect");
 const todayCard = document.querySelector("#todayDate");
 const forecastPanel = document.querySelector(".forecast-panel");
 const weekList = document.querySelector("#weekList");
@@ -60,6 +59,8 @@ const copyWalletLabel = document.querySelector("#copyWalletLabel");
 const checkUpdatesBtn = document.querySelector("#checkUpdatesBtn");
 const checkUpdatesSub = document.querySelector("#checkUpdatesSub");
 const appVersionValue = document.querySelector("#appVersionValue");
+const updateNowBtn = document.querySelector("#updateNowBtn");
+const updateNowSub = document.querySelector("#updateNowSub");
 
 const I18N = {
   en: {
@@ -76,6 +77,7 @@ const I18N = {
     checkingUpdates: "Checking for updates…",
     upToDate: "You're on the latest version.",
     updateAvailable: "New version available:",
+    updateNow: "Update now",
     updateCheckFailed: "Could not check for updates. Try again.",
     language: "Language",
     privacyPolicy: "Privacy Policy",
@@ -156,6 +158,7 @@ const I18N = {
     checkingUpdates: "جارٍ التحقق من التحديثات…",
     upToDate: "أنت على أحدث إصدار.",
     updateAvailable: "يوجد إصدار جديد:",
+    updateNow: "تحديث الآن",
     updateCheckFailed: "تعذّر التحقق من التحديثات. حاول تاني.",
     language: "اللغة",
     privacyPolicy: "سياسة الخصوصية",
@@ -502,8 +505,12 @@ let updateCheckState = { type: "idle", latest: "" };
 
 function renderUpdateCheck() {
   const version = currentAppVersion();
-  const shown = version || updateCheckState.latest || "";
-  if (appVersionValue) appVersionValue.textContent = shown ? "v" + shown : "—";
+  if (appVersionValue) appVersionValue.textContent = version ? "v" + version : "—";
+
+  const available = updateCheckState.type === "available" && !!updateCheckState.latest;
+  if (updateNowBtn) updateNowBtn.hidden = !available;
+  if (updateNowSub) updateNowSub.textContent = available ? "v" + updateCheckState.latest : "";
+
   if (!checkUpdatesSub) return;
   switch (updateCheckState.type) {
     case "checking":
@@ -542,6 +549,7 @@ window.onAppUpdateResult = function (raw) {
     };
   }
   if (checkUpdatesBtn) checkUpdatesBtn.classList.remove("is-busy");
+  if (updateNowBtn) updateNowBtn.classList.remove("is-busy");
   renderUpdateCheck();
 };
 
@@ -601,6 +609,35 @@ if (checkUpdatesBtn) {
   });
 }
 
+if (updateNowBtn) {
+  updateNowBtn.addEventListener("click", function () {
+    if (updateNowBtn.classList.contains("is-busy")) return;
+
+    const bridge = window.WeatherBridge;
+    if (bridge && typeof bridge.checkForUpdates === "function") {
+      // Native check re-opens the install dialog for the available release.
+      updateNowBtn.classList.add("is-busy");
+      try {
+        bridge.checkForUpdates();
+      } catch (e) {
+        updateNowBtn.classList.remove("is-busy");
+        return;
+      }
+      setTimeout(function () {
+        if (updateNowBtn) updateNowBtn.classList.remove("is-busy");
+      }, 15000);
+      return;
+    }
+
+    // Website fallback: open the release download page.
+    window.open(
+      "https://github.com/HISHAM-WAHBA/Weather-app/releases/latest",
+      "_blank",
+      "noopener"
+    );
+  });
+}
+
 // ================ Language ================
 function applyLanguage() {
   const isArabic = currentLang === "ar";
@@ -622,12 +659,10 @@ function applyLanguage() {
     el.setAttribute("aria-label", value);
   });
 
-  // The button shows the language you can switch TO.
-  if (langLabel) langLabel.textContent = isArabic ? "E" : "ع";
   if (languageCurrent) languageCurrent.textContent = isArabic ? "العربية" : "English";
-  if (langToggle) {
-    langToggle.setAttribute("aria-label", isArabic ? "Switch to English" : "التبديل إلى العربية");
-    langToggle.title = isArabic ? "English" : "العربية";
+  if (languageSelect) {
+    languageSelect.value = currentLang;
+    languageSelect.setAttribute("aria-label", t("language"));
   }
   document.querySelectorAll('[data-i18n="copy"]').forEach((el)=>{ if(el.id !== "copyWalletLabel") el.textContent = t("copy"); });
   if (copyWalletLabel && !copyWalletLabel.dataset.copied) copyWalletLabel.textContent = t('copy');
@@ -1366,9 +1401,9 @@ if (copyWalletBtn) {
   });
 }
 
-if (langToggle) {
-  langToggle.addEventListener("click", function () {
-    currentLang = currentLang === "en" ? "ar" : "en";
+if (languageSelect) {
+  languageSelect.addEventListener("change", function () {
+    currentLang = languageSelect.value === "ar" ? "ar" : "en";
     applyLanguage();
     startApp(currentQuery || "Cairo", true);
   });
