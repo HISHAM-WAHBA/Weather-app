@@ -57,6 +57,9 @@ const appBellBtn = document.querySelector("#appBellBtn");
 const languageCurrent = document.querySelector("#languageCurrent");
 const copyWalletBtn = document.querySelector("#copyWalletBtn");
 const copyWalletLabel = document.querySelector("#copyWalletLabel");
+const checkUpdatesBtn = document.querySelector("#checkUpdatesBtn");
+const checkUpdatesSub = document.querySelector("#checkUpdatesSub");
+const appVersionValue = document.querySelector("#appVersionValue");
 
 const I18N = {
   en: {
@@ -67,6 +70,13 @@ const I18N = {
     settingsEyebrow: "APP SETTINGS",
     settingsTitle: "Settings",
     settingsGeneral: "General",
+    settingsUpdates: "Updates",
+    checkUpdates: "Check for updates",
+    checkUpdatesHint: "Tap to see if a newer version is available.",
+    checkingUpdates: "Checking for updates…",
+    upToDate: "You're on the latest version.",
+    updateAvailable: "New version available:",
+    updateCheckFailed: "Could not check for updates. Try again.",
     language: "Language",
     privacyPolicy: "Privacy Policy",
     privacyPolicySub: "Free app. No ads. Your city stays on your device.",
@@ -140,6 +150,13 @@ const I18N = {
     settingsEyebrow: "إعدادات التطبيق",
     settingsTitle: "الإعدادات",
     settingsGeneral: "عام",
+    settingsUpdates: "التحديثات",
+    checkUpdates: "التحقق من التحديثات",
+    checkUpdatesHint: "اضغط لمعرفة لو فيه إصدار أحدث.",
+    checkingUpdates: "جارٍ التحقق من التحديثات…",
+    upToDate: "أنت على أحدث إصدار.",
+    updateAvailable: "يوجد إصدار جديد:",
+    updateCheckFailed: "تعذّر التحقق من التحديثات. حاول تاني.",
     language: "اللغة",
     privacyPolicy: "سياسة الخصوصية",
     privacyPolicySub: "تطبيق مجاني. بدون إعلانات. مدينتك تبقى على جهازك فقط.",
@@ -458,6 +475,132 @@ function renderLocalTime() {
   }
 }
 
+// ================ App updates (settings) ================
+function currentAppVersion() {
+  try {
+    const bridge = window.WeatherBridge;
+    if (bridge && typeof bridge.getVersionName === "function") {
+      const v = String(bridge.getVersionName() || "").trim();
+      if (v) return v;
+    }
+  } catch (e) {}
+  return String(window.APP_VERSION || "").trim();
+}
+
+function compareVersions(a, b) {
+  const pa = String(a).split(".").map((n) => parseInt(n, 10) || 0);
+  const pb = String(b).split(".").map((n) => parseInt(n, 10) || 0);
+  const len = Math.max(pa.length, pb.length);
+  for (let i = 0; i < len; i++) {
+    const diff = (pa[i] || 0) - (pb[i] || 0);
+    if (diff !== 0) return diff > 0 ? 1 : -1;
+  }
+  return 0;
+}
+
+let updateCheckState = { type: "idle", latest: "" };
+
+function renderUpdateCheck() {
+  const version = currentAppVersion();
+  const shown = version || updateCheckState.latest || "";
+  if (appVersionValue) appVersionValue.textContent = shown ? "v" + shown : "—";
+  if (!checkUpdatesSub) return;
+  switch (updateCheckState.type) {
+    case "checking":
+      checkUpdatesSub.textContent = t("checkingUpdates");
+      break;
+    case "available":
+      checkUpdatesSub.textContent = t("updateAvailable") + " v" + updateCheckState.latest;
+      break;
+    case "latest":
+      checkUpdatesSub.textContent = t("upToDate");
+      break;
+    case "error":
+      checkUpdatesSub.textContent = t("updateCheckFailed");
+      break;
+    default:
+      checkUpdatesSub.textContent = t("checkUpdatesHint");
+  }
+}
+
+// Called from MainActivity after a native update check finishes.
+window.onAppUpdateResult = function (raw) {
+  let data = {};
+  try {
+    data = typeof raw === "string" ? JSON.parse(raw) : (raw || {});
+  } catch (e) {
+    data = {};
+  }
+  if (data && data.update && data.latest) {
+    updateCheckState = { type: "available", latest: String(data.latest) };
+  } else if (data && data.error) {
+    updateCheckState = { type: "error", latest: "" };
+  } else {
+    updateCheckState = {
+      type: "latest",
+      latest: String(data && data.current ? data.current : currentAppVersion()),
+    };
+  }
+  if (checkUpdatesBtn) checkUpdatesBtn.classList.remove("is-busy");
+  renderUpdateCheck();
+};
+
+if (checkUpdatesBtn) {
+  checkUpdatesBtn.addEventListener("click", function () {
+    if (checkUpdatesBtn.classList.contains("is-busy")) return;
+    checkUpdatesBtn.classList.add("is-busy");
+    updateCheckState = { type: "checking", latest: "" };
+    renderUpdateCheck();
+
+    const bridge = window.WeatherBridge;
+    if (bridge && typeof bridge.checkForUpdates === "function") {
+      // The Android app performs the real check and (if needed) opens the
+      // installer dialog; the result comes back through onAppUpdateResult.
+      try {
+        bridge.checkForUpdates();
+      } catch (e) {
+        updateCheckState = { type: "error", latest: "" };
+        checkUpdatesBtn.classList.remove("is-busy");
+        renderUpdateCheck();
+        return;
+      }
+      setTimeout(function () {
+        if (updateCheckState.type === "checking") {
+          updateCheckState = { type: "error", latest: "" };
+          checkUpdatesBtn.classList.remove("is-busy");
+          renderUpdateCheck();
+        }
+      }, 15000);
+      return;
+    }
+
+    // Website fallback: compare against the latest GitHub Release tag.
+    const current = currentAppVersion();
+    fetch("https://api.github.com/repos/HISHAM-WAHBA/Weather-app/releases/latest", {
+      headers: { Accept: "application/vnd.github+json" },
+    })
+      .then(function (response) {
+        return response.ok ? response.json() : Promise.reject(new Error("http"));
+      })
+      .then(function (data) {
+        const latest = String((data && data.tag_name) || "").replace(/^v/i, "").trim();
+        if (!latest) throw new Error("no-tag");
+        if (current && compareVersions(latest, current) > 0) {
+          updateCheckState = { type: "available", latest: latest };
+        } else {
+          updateCheckState = { type: "latest", latest: current || latest };
+        }
+      })
+      .catch(function () {
+        updateCheckState = { type: "error", latest: "" };
+      })
+      .finally(function () {
+        checkUpdatesBtn.classList.remove("is-busy");
+        renderUpdateCheck();
+      });
+  });
+}
+
 // ================ Language ================
 function applyLanguage() {
   const isArabic = currentLang === "ar";
@@ -488,6 +631,7 @@ function applyLanguage() {
   }
   document.querySelectorAll('[data-i18n="copy"]').forEach((el)=>{ if(el.id !== "copyWalletLabel") el.textContent = t("copy"); });
   if (copyWalletLabel && !copyWalletLabel.dataset.copied) copyWalletLabel.textContent = t('copy');
+  renderUpdateCheck();
 
   localStorage.setItem("weather-lang", currentLang);
   renderLocalTime();

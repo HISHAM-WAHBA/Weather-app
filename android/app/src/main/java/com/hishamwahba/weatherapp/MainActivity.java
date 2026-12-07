@@ -38,6 +38,8 @@ import android.widget.Toast;
 
 import androidx.core.content.FileProvider;
 
+import org.json.JSONObject;
+
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -312,18 +314,66 @@ public class MainActivity extends Activity {
         UpdateChecker.check(this, release -> {
             if (release == null || isFinishing() || updateDialogShown) return;
             updateDialogShown = true;
-            String notes = release.notes == null ? "" : release.notes.trim();
-            if (notes.length() > 160) notes = notes.substring(0, 160) + "…";
-            String message = getString(R.string.update_message, release.version, BuildConfig.VERSION_NAME)
-                    + (notes.isEmpty() ? "" : "\n\n" + notes);
-            new AlertDialog.Builder(this)
-                    .setTitle(R.string.update_title)
-                    .setMessage(message)
-                    .setPositiveButton(R.string.update_now,
-                            (dialog, which) -> downloadUpdate(release))
-                    .setNegativeButton(R.string.update_later, null)
-                    .show();
+            showUpdateDialog(release);
         });
+    }
+
+    /** Manual update check from the settings sheet: reports back to the page. */
+    void checkForUpdatesFromWeb() {
+        if (!BuildConfig.ENABLE_SELF_UPDATE) {
+            postUpdateResult("{\"update\":false,\"current\":\"" + BuildConfig.VERSION_NAME + "\"}");
+            return;
+        }
+        UpdateChecker.check(this, release -> {
+            if (isFinishing()) return;
+            String payload;
+            try {
+                JSONObject json = new JSONObject();
+                json.put("current", BuildConfig.VERSION_NAME);
+                if (release != null) {
+                    json.put("update", true);
+                    json.put("latest", release.version);
+                    json.put("notes", release.notes == null ? "" : release.notes);
+                } else {
+                    json.put("update", false);
+                    json.put("latest", BuildConfig.VERSION_NAME);
+                }
+                payload = json.toString();
+            } catch (Throwable t) {
+                payload = "{\"update\":false,\"current\":\"" + BuildConfig.VERSION_NAME + "\"}";
+            }
+            postUpdateResult(payload);
+            if (release != null) showUpdateDialog(release);
+        });
+    }
+
+    /** Sends an update-check result to window.onAppUpdateResult in the WebView. */
+    private void postUpdateResult(String payload) {
+        String js;
+        try {
+            js = "window.onAppUpdateResult && window.onAppUpdateResult("
+                    + JSONObject.quote(payload) + ");";
+        } catch (Throwable t) {
+            js = "window.onAppUpdateResult && window.onAppUpdateResult('{}');";
+        }
+        WebView view = webView;
+        if (view != null) view.post(() -> view.evaluateJavascript(js, null));
+    }
+
+    /** Shows the "new version available" dialog and starts the in-app download. */
+    private void showUpdateDialog(UpdateChecker.Release release) {
+        if (release == null || isFinishing()) return;
+        String notes = release.notes == null ? "" : release.notes.trim();
+        if (notes.length() > 160) notes = notes.substring(0, 160) + "…";
+        String message = getString(R.string.update_message, release.version, BuildConfig.VERSION_NAME)
+                + (notes.isEmpty() ? "" : "\n\n" + notes);
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.update_title)
+                .setMessage(message)
+                .setPositiveButton(R.string.update_now,
+                        (dialog, which) -> downloadUpdate(release))
+                .setNegativeButton(R.string.update_later, null)
+                .show();
     }
 
     /**

@@ -66,4 +66,16 @@ public class WeatherBridge {
     public void setNotificationsEnabled(final boolean enabled) {
         activity.runOnUiThread(() -> activity.setNotificationsEnabledFromWeb(enabled));
     }
+
+    /** Current installed version, shown in the settings sheet. */
+    @JavascriptInterface
+    public String getVersionName() {
+        return BuildConfig.VERSION_NAME;
+    }
+
+    /** Manual update check triggered from the settings sheet. */
+    @JavascriptInterface
+    public void checkForUpdates() {
+        activity.runOnUiThread(activity::checkForUpdatesFromWeb);
+    }
 }

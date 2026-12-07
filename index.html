@@ -332,6 +332,18 @@
         </div>
 
         <div class="settings-group">
+          <p class="settings-group__label" data-i18n="settingsUpdates">Updates</p>
+          <button class="settings-row settings-row--button" type="button" id="checkUpdatesBtn" aria-live="polite">
+            <span class="settings-row__icon"><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i></span>
+            <span class="settings-row__body">
+              <span class="settings-row__title" data-i18n="checkUpdates">Check for updates</span>
+              <span class="settings-row__sub" id="checkUpdatesSub" data-i18n="checkUpdatesHint">Tap to see if a newer version is available.</span>
+            </span>
+            <span class="settings-row__value settings-row__value--version" id="appVersionValue" dir="ltr">—</span>
+          </button>
+        </div>
+
+        <div class="settings-group">
           <p class="settings-group__label" data-i18n="contactDev">Contact the developer</p>
           <a class="settings-row" href="mailto:hishamwahba7@gmail.com">
             <span class="settings-row__icon"><i class="fa-solid fa-envelope" aria-hidden="true"></i></span>

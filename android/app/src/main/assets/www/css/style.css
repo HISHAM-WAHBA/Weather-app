@@ -2200,3 +2200,7 @@ body.settings-open{overflow:hidden}
 @media (min-width:900px){.bottom-nav{left:50%;right:auto;transform:translateX(-50%);width:min(560px,calc(100% - 24px))}.settings-sheet__panel{left:50%;right:auto;transform:translateX(-50%);width:min(680px,calc(100% - 24px));border-radius:28px;bottom:16px;border-bottom:1px solid rgba(148,180,255,.16)}}
 @media (max-width:420px){.bottom-nav{left:8px;right:8px;padding:8px;gap:4px}.bottom-nav__item{min-height:52px;font-size:10px}.settings-sheet__panel{padding-left:14px;padding-right:14px}.settings-row{padding:12px;gap:10px}.settings-sheet__title{font-size:24px}}
 html[dir="rtl"] .settings-row__chevron.fa-chevron-left,html[dir="rtl"] .settings-row__chevron.fa-arrow-up-right-from-square{transform:scaleX(-1)}
+.settings-row__value--version{font-variant-numeric:tabular-nums;letter-spacing:.3px}
+.settings-row.is-busy .settings-row__icon i{animation:appSpin .9s linear infinite}
+.settings-row.is-busy{opacity:.85}
+@keyframes appSpin{to{transform:rotate(360deg)}}
