@@ -48,9 +48,42 @@ const todayWindDirection = document.querySelector("#todayWindDirection");
 //! <<<<<<<<<<<<<<<<<<<<<<<<<<<<today HTML elements<<<<<<<<<<<<<<<<<<<<<<<<<<<<
 
 // ================ Bilingual copy ================
+const settingsBtn = document.querySelector("#settingsBtn");
+const settingsSheet = document.querySelector("#settingsSheet");
+const settingsClose = document.querySelector("#settingsClose");
+const settingsBackdrop = document.querySelector("#settingsBackdrop");
+const navHomeBtn = document.querySelector("#navHomeBtn");
+const appBellBtn = document.querySelector("#appBellBtn");
+const languageCurrent = document.querySelector("#languageCurrent");
+const copyWalletBtn = document.querySelector("#copyWalletBtn");
+const copyWalletLabel = document.querySelector("#copyWalletLabel");
+
 const I18N = {
   en: {
     liveAnywhere: "Live weather, anywhere",
+    navHome: "Home",
+    navAlerts: "Alerts",
+    navSettings: "Settings",
+    settingsEyebrow: "APP SETTINGS",
+    settingsTitle: "Settings",
+    settingsGeneral: "General",
+    language: "Language",
+    privacyPolicy: "Privacy Policy",
+    privacyPolicySub: "Free app. No ads. Your city stays on your device.",
+    contactDev: "Contact the developer",
+    supportDev: "Support the developer",
+    supportHint: "The app is completely free. If it helped you, you can support the developer through an e-wallet or InstaPay.",
+    wallet: "E-wallet number",
+    instapaySub: "Send support on InstaPay to this number.",
+    copy: "Copy",
+    copied: "Copied",
+    freeNote: "Weather App is free and will stay free.",
+    email: "Email",
+    whatsapp: "WhatsApp",
+    facebook: "Facebook",
+    enableAlerts: "Enable weather alerts",
+    alertsOn: "Weather alerts are on",
+    alertsOff: "Weather alerts are off",
     localTime: "LOCAL TIME",
     timeIn: "LOCAL TIME IN {city}",
     searchPlaceholder: "Search for a city...",
@@ -101,6 +134,29 @@ const I18N = {
   },
   ar: {
     liveAnywhere: "طقس مباشر، في أي مكان",
+    navHome: "الرئيسية",
+    navAlerts: "التنبيهات",
+    navSettings: "الإعدادات",
+    settingsEyebrow: "إعدادات التطبيق",
+    settingsTitle: "الإعدادات",
+    settingsGeneral: "عام",
+    language: "اللغة",
+    privacyPolicy: "سياسة الخصوصية",
+    privacyPolicySub: "تطبيق مجاني. بدون إعلانات. مدينتك تبقى على جهازك فقط.",
+    contactDev: "تواصل مع المطور",
+    supportDev: "ادعم المطور",
+    supportHint: "التطبيق مجاني تماماً. لو ساعدك، تقدر تدعم المطور بمحفظة إلكترونية أو إنستاباي.",
+    wallet: "رقم المحفظة الإلكترونية",
+    instapaySub: "ابعت دعم على إنستاباي على نفس الرقم.",
+    copy: "نسخ",
+    copied: "تم النسخ",
+    freeNote: "تطبيق الطقس مجاني وسيظل مجاني.",
+    email: "البريد الإلكتروني",
+    whatsapp: "واتساب",
+    facebook: "فيسبوك",
+    enableAlerts: "تفعيل تنبيهات الطقس",
+    alertsOn: "تنبيهات الطقس مفعّلة",
+    alertsOff: "تنبيهات الطقس متوقفة",
     localTime: "الوقت المحلي",
     timeIn: "الوقت في {city}",
     searchPlaceholder: "ابحث عن مدينة...",
@@ -425,10 +481,13 @@ function applyLanguage() {
 
   // The button shows the language you can switch TO.
   if (langLabel) langLabel.textContent = isArabic ? "E" : "ع";
+  if (languageCurrent) languageCurrent.textContent = isArabic ? "العربية" : "English";
   if (langToggle) {
     langToggle.setAttribute("aria-label", isArabic ? "Switch to English" : "التبديل إلى العربية");
     langToggle.title = isArabic ? "English" : "العربية";
   }
+  document.querySelectorAll('[data-i18n="copy"]').forEach((el)=>{ if(el.id !== "copyWalletLabel") el.textContent = t("copy"); });
+  if (copyWalletLabel && !copyWalletLabel.dataset.copied) copyWalletLabel.textContent = t('copy');
 
   localStorage.setItem("weather-lang", currentLang);
   renderLocalTime();
@@ -1098,6 +1157,71 @@ if (weekList) {
   });
 }
 
+function openSettings(open) {
+  if (!settingsSheet) return;
+  settingsSheet.classList.toggle("is-open", !!open);
+  settingsSheet.setAttribute("aria-hidden", open ? "false" : "true");
+  document.body.classList.toggle("settings-open", !!open);
+  if (settingsBtn) {
+    settingsBtn.classList.toggle("is-active", !!open);
+    settingsBtn.setAttribute("aria-expanded", open ? "true" : "false");
+  }
+}
+
+function updateBellUI() {
+  const bridge = window.WeatherBridge;
+  let on = false;
+  try { on = !!(bridge && bridge.getNotificationsEnabled && bridge.getNotificationsEnabled()); } catch (e) {}
+  if (!appBellBtn) return;
+  appBellBtn.classList.toggle("is-on", on);
+  const icon = appBellBtn.querySelector("i");
+  if (icon) icon.className = on ? "fa-solid fa-bell" : "fa-regular fa-bell";
+  const label = on ? t("alertsOn") : t("alertsOff");
+  appBellBtn.setAttribute("aria-label", label);
+  appBellBtn.title = label;
+}
+
+if (settingsBtn) settingsBtn.addEventListener("click", () => openSettings(!settingsSheet?.classList.contains("is-open")));
+if (settingsClose) settingsClose.addEventListener("click", () => openSettings(false));
+if (settingsBackdrop) settingsBackdrop.addEventListener("click", () => openSettings(false));
+if (navHomeBtn) navHomeBtn.addEventListener("click", () => { openSettings(false); window.scrollTo({ top: 0, behavior: "smooth" }); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") openSettings(false); });
+
+if (appBellBtn) {
+  appBellBtn.addEventListener("click", function () {
+    const bridge = window.WeatherBridge;
+    if (!bridge || !bridge.setNotificationsEnabled) {
+      openSettings(true);
+      return;
+    }
+    try {
+      const next = !bridge.getNotificationsEnabled();
+      bridge.setNotificationsEnabled(next);
+      setTimeout(updateBellUI, 700);
+      setTimeout(updateBellUI, 1800);
+    } catch (e) {}
+  });
+}
+
+if (copyWalletBtn) {
+  copyWalletBtn.addEventListener("click", async function () {
+    const value = copyWalletBtn.getAttribute("data-copy") || "";
+    try {
+      await navigator.clipboard.writeText(value);
+    } catch (e) {
+      const ta = document.createElement("textarea");
+      ta.value = value; document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); } catch (_) {}
+      ta.remove();
+    }
+    if (copyWalletLabel) {
+      copyWalletLabel.dataset.copied = "1";
+      copyWalletLabel.textContent = t("copied");
+      setTimeout(() => { delete copyWalletLabel.dataset.copied; copyWalletLabel.textContent = t("copy"); }, 1600);
+    }
+  });
+}
+
 if (langToggle) {
   langToggle.addEventListener("click", function () {
     currentLang = currentLang === "en" ? "ar" : "en";
@@ -1105,6 +1229,7 @@ if (langToggle) {
     startApp(currentQuery || "Cairo", true);
   });
 }
+updateBellUI();
 
 // In the app, resume the last city so startup needs only one forecast request.
 // The website has no bridge and keeps the original Cairo-first behaviour.

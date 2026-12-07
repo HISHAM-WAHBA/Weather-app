@@ -10,8 +10,8 @@ android {
         applicationId 'com.hishamwahba.weatherapp'
         minSdk 23
         targetSdk 35
-        versionCode 11
-        versionName '2.0'
+        versionCode 12
+        versionName '2.1'
     }
 
     // sideload: GitHub self-update stays on (in-app download + installer).

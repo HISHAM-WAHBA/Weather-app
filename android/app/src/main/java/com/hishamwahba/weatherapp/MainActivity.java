@@ -264,7 +264,7 @@ public class MainActivity extends Activity {
         return text.toString();
     }
 
-    /** App-only tweaks: remove footer, put contacts + notification bell in the navbar. */
+    /** App-only tweaks: bottom-nav skin, version badge and notification-bell bridge. */
     private void injectAppSkin(WebView view) {
         if (view == null || appSkinJs == null || appSkinJs.isEmpty()) return;
         try {
