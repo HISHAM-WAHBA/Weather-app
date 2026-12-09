@@ -59,6 +59,13 @@
   // 3) Bottom-nav alerts button uses the Android bridge when running inside the app.
   var bell = document.getElementById("appBellBtn");
   var bridge = window.WeatherBridge;
+  var nav = document.querySelector(".bottom-nav");
+  if (nav && bell) {
+    // App keeps the alerts button; the website hides it.
+    bell.hidden = false;
+    bell.removeAttribute("aria-hidden");
+    nav.classList.remove("bottom-nav--two");
+  }
   if (bell && bridge) {
     function paintBell() {
       var on = false;

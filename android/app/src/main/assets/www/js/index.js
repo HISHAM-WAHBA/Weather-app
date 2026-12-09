@@ -1336,6 +1336,33 @@ if (weekList) {
   });
 }
 
+// ================ Website/app-only adjustments ================
+function applyRuntimeTweaks() {
+  // Both app and website: remove any legacy floating version badge, including
+  // one injected later by an older installed APK's app-skin.js.
+  const removeBadge = () => {
+    const badge = document.getElementById("appVersionBadge");
+    if (badge && badge.parentNode) badge.parentNode.removeChild(badge);
+  };
+  removeBadge();
+  if (typeof MutationObserver === "function" && document.body) {
+    const observer = new MutationObserver(removeBadge);
+    observer.observe(document.body, { childList: true, subtree: false });
+    setTimeout(() => observer.disconnect(), 10000);
+  }
+
+  const bridge = window.WeatherBridge;
+  const isApp = !!(bridge && typeof bridge.getVersionName === "function");
+  const bottomNav = document.querySelector(".bottom-nav");
+
+  // Website only: hide alerts button and use two columns. App keeps it.
+  if (appBellBtn) {
+    appBellBtn.hidden = !isApp;
+    appBellBtn.setAttribute("aria-hidden", isApp ? "false" : "true");
+  }
+  if (bottomNav) bottomNav.classList.toggle("bottom-nav--two", !isApp);
+}
+
 function openSettings(open) {
   if (!settingsSheet) return;
   settingsSheet.classList.toggle("is-open", !!open);
@@ -1408,6 +1435,7 @@ if (languageSelect) {
     startApp(currentQuery || "Cairo", true);
   });
 }
+applyRuntimeTweaks();
 updateBellUI();
 
 // In the app, resume the last city so startup needs only one forecast request.

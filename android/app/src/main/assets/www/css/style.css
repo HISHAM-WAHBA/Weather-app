@@ -2096,6 +2096,8 @@ body { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
 .bottom-nav__item i{font-size:18px;line-height:1}
 .bottom-nav__item:hover{color:#f4f8ff;background:rgba(56,189,248,.08)}
 .bottom-nav__item.is-active,.bottom-nav__item.is-on{color:#7dd3fc;background:rgba(56,189,248,.12);box-shadow:inset 0 0 0 1px rgba(56,189,248,.18)}
+.bottom-nav.bottom-nav--two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.bottom-nav__item[hidden]{display:none!important}
 .settings-sheet{position:fixed;inset:0;z-index:1300;display:none}
 .settings-sheet.is-open{display:block}
 .settings-sheet__backdrop{position:absolute;inset:0;background:rgba(2,6,23,.52)}
