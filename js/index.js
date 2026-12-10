@@ -63,7 +63,8 @@ const alertHeatInput = document.querySelector("#alertHeatInput");
 const alertRainInput = document.querySelector("#alertRainInput");
 const alertWindInput = document.querySelector("#alertWindInput");
 const notificationTimesGroup = document.querySelector("#notificationTimesGroup");
-const notifyTimeInputs = document.querySelectorAll('#notifyTimes input[type="time"]');
+const notifyTimesList = document.querySelector("#notifyTimes");
+const addNotifyTimeBtn = document.querySelector("#addNotifyTime");
 
 const tempWrapper = document.querySelector("#tempWrapper");
 
@@ -238,12 +239,17 @@ const I18N = {
     alertWindMsg: "Wind alert: {wind} km/h is above your {limit} km/h limit.",
     alertSaved: "Alert settings saved",
     notifyTimes: "Notification times",
-    notifyTimesHint: "Tap the pencil on any reminder to pick its time.",
+    notifyTimesHint: "Add or remove reminders and tap the pencil to choose each time.",
     notifyTimesSaved: "Notification times saved",
     notificationsEnabled: "Daily weather notifications",
-    notificationsEnabledHint: "4 reminders a day at the times you choose.",
+    notificationsEnabledHint: "Up to 8 reminders a day at the times you choose.",
     notifyAlarm: "Reminder",
     notifyEdit: "Edit time",
+    notifyAdd: "Add reminder",
+    notifyRemove: "Delete reminder",
+    notifyMin: "Keep at least one reminder. Use the switch above to turn notifications off.",
+    notifyMax: "You can add up to 8 reminders.",
+    notifyDuplicate: "This time is already used.",
     offlineMode: "Offline — showing the last saved weather.",
     lastUpdated: "Last updated {time}",
     offlineNoCache: "No internet connection. Connect once to save the weather for offline use.",
@@ -403,12 +409,17 @@ const I18N = {
     alertWindMsg: "تنبيه رياح: {wind} كم/س أعلى من حدك ({limit} كم/س).",
     alertSaved: "تم حفظ إعدادات التنبيه",
     notifyTimes: "مواعيد الإشعارات",
-    notifyTimesHint: "دوس على القلم جنب أي تنبيه تختار وقته.",
+    notifyTimesHint: "أضف أو امسح تنبيهات، ودوس على القلم تختار وقت كل واحد.",
     notifyTimesSaved: "تم حفظ مواعيد الإشعارات",
     notificationsEnabled: "إشعارات الطقس اليومية",
-    notificationsEnabledHint: "٤ تنبيهات في اليوم بالأوقات اللي تختارها.",
+    notificationsEnabledHint: "لحد ٨ تنبيهات في اليوم بالأوقات اللي تختارها.",
     notifyAlarm: "تنبيه",
     notifyEdit: "تعديل الوقت",
+    notifyAdd: "أضف تنبيه",
+    notifyRemove: "امسح التنبيه",
+    notifyMin: "لازم تسيب تنبيه واحد على الأقل. استخدم المفتاح اللي فوق لإيقاف الإشعارات.",
+    notifyMax: "أقصى عدد ٨ تنبيهات.",
+    notifyDuplicate: "الوقت ده مستخدم بالفعل.",
     offlineMode: "بدون اتصال — بنعرض آخر بيانات محفوظة.",
     lastUpdated: "آخر تحديث {time}",
     offlineNoCache: "مفيش اتصال بالنت. اتصل مرة واحدة عشان نحفظ الطقس لاستخدامه بدون نت.",
@@ -1196,6 +1207,9 @@ function hideOfflineBanner() {
 
 // ================ Custom notification times (app only) ================
 const DEFAULT_NOTIFY_TIMES = ["07:00", "12:00", "18:00", "22:00"];
+const MIN_NOTIFY_TIMES = 1;
+const MAX_NOTIFY_TIMES = 8; // Matches NotificationScheduler.MAX_SLOTS on Android.
+let notificationTimes = DEFAULT_NOTIFY_TIMES.slice();
 
 // Formats "HH:mm" using the page language, but always with Latin digits.
 function formatNotifyTime(value) {
@@ -1210,10 +1224,20 @@ function formatNotifyTime(value) {
   }
 }
 
-function paintNotificationTime(index) {
-  const input = notifyTimeInputs[index];
-  const valueEl = document.querySelector(`[data-time-value="${index}"]`);
-  if (input && valueEl) valueEl.textContent = formatNotifyTime(input.value);
+// The rows are rebuilt whenever a reminder is added or removed, so always read
+// the inputs from the DOM instead of caching a NodeList at startup.
+function getNotifyInputs() {
+  return notifyTimesList
+    ? Array.from(notifyTimesList.querySelectorAll('input[type="time"]'))
+    : [];
+}
+
+function paintNotificationTime(input) {
+  if (!input) return;
+  const row = input.closest(".notify-time");
+  const valueEl = row ? row.querySelector(".notify-time__value") : null;
+  if (valueEl) valueEl.textContent = formatNotifyTime(input.value);
+  if (row) row.classList.toggle("is-empty", !input.value);
 }
 
 function openNotificationPicker(input) {
@@ -1245,6 +1269,71 @@ function refreshNotificationsToggle() {
   } catch (err) {}
 }
 
+function notifyTimeRowMarkup(value, index) {
+  const editLabel = escapeHTML(t("notifyEdit"));
+  const removeLabel = escapeHTML(t("notifyRemove"));
+  return `
+    <div class="notify-time" data-slot="${index}">
+      <span class="notify-time__badge">${index + 1}</span>
+      <span class="notify-time__body">
+        <span class="notify-time__label">${escapeHTML(t("notifyAlarm"))}</span>
+        <span class="notify-time__value" data-time-value="${index}" dir="ltr">${escapeHTML(formatNotifyTime(value))}</span>
+      </span>
+      <span class="notify-time__picker">
+        <button type="button" class="notify-time__edit" data-edit="${index}" aria-label="${editLabel}" title="${editLabel}">
+          <i class="fa-solid fa-pen" aria-hidden="true"></i>
+        </button>
+        <input type="time" class="notify-time__input" data-slot="${index}" value="${escapeHTML(value)}" tabindex="-1" aria-hidden="true" />
+      </span>
+      <button type="button" class="notify-time__remove" data-remove="${index}" aria-label="${removeLabel}" title="${removeLabel}">
+        <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+      </button>
+    </div>`;
+}
+
+function renderNotificationTimes() {
+  if (!notifyTimesList) return;
+  const list = notificationTimes.length ? notificationTimes : DEFAULT_NOTIFY_TIMES.slice();
+  notifyTimesList.innerHTML = list.map((value, index) => notifyTimeRowMarkup(value, index)).join("");
+}
+
+function suggestedNotifyTime() {
+  const used = new Set(getNotifyInputs().map((input) => input.value).filter(Boolean));
+  const candidates = [
+    "09:00", "15:00", "20:00", "08:00", "10:00", "13:00", "17:00", "21:00",
+    "06:00", "11:00", "14:00", "16:00", "19:00", "23:00",
+  ];
+  return candidates.find((value) => !used.has(value)) || "09:00";
+}
+
+function addNotificationTime() {
+  notificationTimes = getNotifyInputs().map((input) => input.value).filter(Boolean);
+  if (notificationTimes.length >= MAX_NOTIFY_TIMES) {
+    showToast(t("notifyMax"));
+    return;
+  }
+  const value = suggestedNotifyTime();
+  notificationTimes.push(value);
+  renderNotificationTimes();
+  saveNotificationTimes();
+  // The add tap is a user gesture, so open the picker for the new row right
+  // away and let the user fine-tune the suggested time.
+  const input = getNotifyInputs().find((item) => item.value === value);
+  openNotificationPicker(input);
+}
+
+function removeNotificationTime(index) {
+  notificationTimes = getNotifyInputs().map((input) => input.value).filter(Boolean);
+  if (notificationTimes.length <= MIN_NOTIFY_TIMES) {
+    showToast(t("notifyMin"));
+    return;
+  }
+  if (!Number.isInteger(index) || index < 0 || index >= notificationTimes.length) return;
+  notificationTimes.splice(index, 1);
+  renderNotificationTimes();
+  saveNotificationTimes();
+}
+
 function initNotificationTimes() {
   const bridge = window.WeatherBridge;
   const hasBridge = !!(bridge && typeof bridge.getNotificationTimes === "function");
@@ -1258,25 +1347,50 @@ function initNotificationTimes() {
       times = parsed.map((value) => String(value || "")).filter(Boolean);
     }
   } catch (err) {}
-  notifyTimeInputs.forEach((input, index) => {
-    input.value = times[index] || DEFAULT_NOTIFY_TIMES[index] || "07:00";
-    paintNotificationTime(index);
+  if (!times.length) times = DEFAULT_NOTIFY_TIMES.slice();
+  notificationTimes = times.slice(0, MAX_NOTIFY_TIMES);
+  renderNotificationTimes();
 
-    const row = input.closest(".notify-time");
-    const editButton = row ? row.querySelector(".notify-time__edit") : null;
-    const editLabel = t("notifyEdit");
-    if (editButton) {
-      editButton.setAttribute("aria-label", editLabel);
-      editButton.title = editLabel;
-      editButton.addEventListener("click", function () {
-        openNotificationPicker(input);
-      });
-    }
-    input.addEventListener("change", function () {
-      paintNotificationTime(index);
+  if (notifyTimesList && !notifyTimesList.dataset.wired) {
+    notifyTimesList.dataset.wired = "1";
+    notifyTimesList.addEventListener("click", function (event) {
+      const editButton = event.target.closest(".notify-time__edit");
+      if (editButton) {
+        const row = editButton.closest(".notify-time");
+        openNotificationPicker(row ? row.querySelector('input[type="time"]') : null);
+        return;
+      }
+      const removeButton = event.target.closest(".notify-time__remove");
+      if (removeButton) removeNotificationTime(Number(removeButton.dataset.remove));
+    });
+    notifyTimesList.addEventListener("change", function (event) {
+      const input = event.target.closest('input[type="time"]');
+      if (!input) return;
+      const index = Number(input.dataset.slot);
+      const previous = notificationTimes[index];
+      if (!input.value) {
+        input.value = previous || "07:00";
+        paintNotificationTime(input);
+        return;
+      }
+      const duplicate = getNotifyInputs().some(
+        (item) => item !== input && item.value && item.value === input.value,
+      );
+      if (duplicate) {
+        input.value = previous || "";
+        paintNotificationTime(input);
+        showToast(t("notifyDuplicate"));
+        return;
+      }
+      paintNotificationTime(input);
       saveNotificationTimes();
     });
-  });
+  }
+
+  if (addNotifyTimeBtn && !addNotifyTimeBtn.dataset.wired) {
+    addNotifyTimeBtn.dataset.wired = "1";
+    addNotifyTimeBtn.addEventListener("click", addNotificationTime);
+  }
 
   if (notificationsEnabledInput) {
     refreshNotificationsToggle();
@@ -1296,11 +1410,12 @@ function initNotificationTimes() {
 function saveNotificationTimes() {
   const bridge = window.WeatherBridge;
   if (!bridge || typeof bridge.setNotificationTimes !== "function") return;
-  const times = Array.from(notifyTimeInputs)
-    .map((input) => input.value)
-    .filter(Boolean)
-    .sort();
-  if (!times.length) return;
+  const inputs = getNotifyInputs();
+  if (!inputs.length) return;
+  notificationTimes = inputs.map((input) => input.value).filter(Boolean);
+  if (!notificationTimes.length) return;
+  // Native scheduling sorts and de-duplicates, but send a clean sorted list.
+  const times = notificationTimes.slice().sort();
   try {
     bridge.setNotificationTimes(JSON.stringify(times));
     showToast(t("notifyTimesSaved"));
@@ -1750,12 +1865,10 @@ function applyLanguage() {
   document.querySelectorAll('[data-i18n="copy"]').forEach((el)=>{ if(el.id !== "copyWalletLabel") el.textContent = t("copy"); });
   if (copyWalletLabel && !copyWalletLabel.dataset.copied) copyWalletLabel.textContent = t('copy');
   renderUpdateCheck();
-  notifyTimeInputs.forEach((input, index) => paintNotificationTime(index));
-  document.querySelectorAll(".notify-time__edit").forEach((button) => {
-    const label = t("notifyEdit");
-    button.setAttribute("aria-label", label);
-    button.title = label;
-  });
+  // Rebuild the reminder rows in the new language when the app panel is open.
+  if (notifyTimesList && notificationTimesGroup && !notificationTimesGroup.hidden) {
+    renderNotificationTimes();
+  }
 
   localStorage.setItem("weather-lang", currentLang);
   renderLocalTime();
@@ -2399,7 +2512,8 @@ function renderDetails(days) {
 applyLanguage();
 setInterval(renderLocalTime, 1000);
 
-// Tapping a day in the week list shows it in the big card above.
+// Tapping a day in the week list shows it in the big current-weather card
+// above and scrolls back up to it — no separate day page.
 if (weekList) {
   weekList.addEventListener("click", function (event) {
     const row = event.target.closest(".week-row");
@@ -2407,14 +2521,19 @@ if (weekList) {
     const index = Number(row.dataset.index);
     const days = weatherData.forecast?.forecastday || [];
     if (!Number.isInteger(index) || index < 0 || index >= days.length) return;
-    if (index === clampSelectedIndex(days)) return;
 
     selectedDayIndex = index;
     todayWeather();
     renderWeekList(days.slice(0, MAX_FORECAST_DAYS));
     renderDetails(days.slice(0, MAX_FORECAST_DAYS));
     renderSunMoon();
-    openDaySheet(index);
+
+    // Bring the updated big card into view so the chosen day is obvious.
+    if (todayCard && typeof todayCard.scrollIntoView === "function") {
+      todayCard.scrollIntoView({ behavior: "smooth", block: "start" });
+    } else {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   });
 }
 

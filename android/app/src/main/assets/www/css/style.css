@@ -2254,7 +2254,24 @@ html[dir="rtl"] .switch input:checked + .switch__track::after{transform:translat
 .notify-time__edit:hover{background:rgba(56,189,248,.22);border-color:rgba(125,211,252,.45)}
 .notify-time__edit:active{transform:scale(.94)}
 .notify-time__edit:focus-visible{outline:2px solid rgba(125,211,252,.65);outline-offset:2px}
-.notify-time__input{position:absolute;left:-9999px;top:0;width:1px;height:1px;padding:0;border:0;opacity:0}
+.notify-time__remove{width:40px;height:40px;flex:0 0 40px;border-radius:12px;border:1px solid rgba(248,113,113,.24);background:rgba(248,113,113,.1);color:#fca5a5;display:grid;place-items:center;cursor:pointer;font-size:14px;transition:background .2s ease,border-color .2s ease,transform .2s ease}
+.notify-time__remove:hover{background:rgba(248,113,113,.2);border-color:rgba(252,165,165,.5)}
+.notify-time__remove:active{transform:scale(.94)}
+.notify-time__remove:focus-visible{outline:2px solid rgba(252,165,165,.65);outline-offset:2px}
+.notify-time__picker{position:relative;width:40px;height:40px;flex:0 0 40px}
+.notify-time__picker .notify-time__edit{width:100%;height:100%;flex:none}
+.notify-time.is-empty .notify-time__value{color:#fca5a5}
+.notify-time__input{position:absolute;left:0;top:0;width:1px;height:1px;padding:0;border:0;opacity:0;pointer-events:none}
+/* On touch devices the invisible time input covers the pencil, so a direct tap
+   opens the native clock picker even in older Android WebViews. */
+@media (hover:none),(pointer:coarse){
+  .notify-time__input{width:100%;height:100%;pointer-events:auto;cursor:pointer;z-index:2;-webkit-appearance:none;appearance:none}
+  .notify-time__picker:focus-within{outline:2px solid rgba(125,211,252,.65);outline-offset:2px;border-radius:12px}
+}
+.notify-add{margin-top:10px;width:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 14px;border-radius:14px;border:1px dashed rgba(125,211,252,.4);background:rgba(56,189,248,.08);color:#7dd3fc;font:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:background .2s ease,border-color .2s ease,transform .2s ease}
+.notify-add:hover{background:rgba(56,189,248,.16);border-color:rgba(125,211,252,.7)}
+.notify-add:active{transform:scale(.99)}
+.notify-add:focus-visible{outline:2px solid rgba(125,211,252,.65);outline-offset:2px}
 
 /* Toast */
 .app-toast{position:fixed;left:50%;bottom:calc(104px + env(safe-area-inset-bottom,0px));transform:translate(-50%,10px);z-index:1500;max-width:min(94vw,420px);padding:12px 18px;border-radius:14px;background:rgba(15,23,42,.96);border:1px solid rgba(125,211,252,.32);box-shadow:0 18px 40px rgba(2,6,23,.5);color:#f4f8ff;font-size:13px;line-height:1.5;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease}
@@ -2266,6 +2283,13 @@ html[dir="rtl"] .switch input:checked + .switch__track::after{transform:translat
   .aqi-hero__value{font-size:38px;min-width:82px}
   .saved-city-wrap{width:146px}
   .notify-times{grid-template-columns:1fr}
+}
+@media (max-width:380px){
+  .notify-time{gap:8px;padding:10px}
+  .notify-time__edit,.notify-time__remove{width:34px;height:34px;flex-basis:34px;border-radius:10px;font-size:12px}
+  .notify-time__picker{width:34px;height:34px;flex-basis:34px}
+  .notify-time__badge{width:26px;height:26px;flex-basis:26px;font-size:11px}
+  .notify-time__value{font-size:16px}
 }
 
 body.day-sheet-open{overflow:hidden}
