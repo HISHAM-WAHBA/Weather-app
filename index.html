@@ -388,10 +388,6 @@
         <i class="fa-solid fa-house" aria-hidden="true"></i>
         <span data-i18n="navHome">Home</span>
       </button>
-      <button class="bottom-nav__item bottom-nav__item--app-only" id="appBellBtn" type="button" data-nav="alerts" aria-label="Notifications" hidden aria-hidden="true">
-        <i class="fa-regular fa-bell" aria-hidden="true"></i>
-        <span data-i18n="navAlerts">Alerts</span>
-      </button>
       <button class="bottom-nav__item" id="settingsBtn" type="button" data-nav="settings" aria-controls="settingsSheet" aria-expanded="false">
         <i class="fa-solid fa-gear" aria-hidden="true"></i>
         <span data-i18n="navSettings">Settings</span>
@@ -505,12 +501,63 @@
 
         <div class="settings-group settings-app-only" id="notificationTimesGroup" hidden>
           <p class="settings-group__label" data-i18n="notifyTimes">Notification times</p>
-          <p class="settings-group__hint" data-i18n="notifyTimesHint">Choose when the app sends its daily weather updates.</p>
+          <p class="settings-group__hint" data-i18n="notifyTimesHint">Tap the pencil on any reminder to pick its time.</p>
+          <div class="settings-row">
+            <span class="settings-row__icon"><i class="fa-solid fa-bell" aria-hidden="true"></i></span>
+            <span class="settings-row__body">
+              <span class="settings-row__title" data-i18n="notificationsEnabled">Daily weather notifications</span>
+              <span class="settings-row__sub" data-i18n="notificationsEnabledHint">4 reminders a day at the times you choose.</span>
+            </span>
+            <label class="switch">
+              <input type="checkbox" id="notificationsEnabledInput" />
+              <span class="switch__track" aria-hidden="true"></span>
+            </label>
+          </div>
           <div class="notify-times" id="notifyTimes">
-            <label class="notify-time"><span>1</span><input type="time" data-slot="0" /></label>
-            <label class="notify-time"><span>2</span><input type="time" data-slot="1" /></label>
-            <label class="notify-time"><span>3</span><input type="time" data-slot="2" /></label>
-            <label class="notify-time"><span>4</span><input type="time" data-slot="3" /></label>
+            <div class="notify-time" data-slot="0">
+              <span class="notify-time__badge">1</span>
+              <span class="notify-time__body">
+                <span class="notify-time__label" data-i18n="notifyAlarm">Reminder</span>
+                <span class="notify-time__value" data-time-value="0" dir="ltr">07:00</span>
+              </span>
+              <button type="button" class="notify-time__edit" data-edit="0" aria-label="Edit time" title="Edit time">
+                <i class="fa-solid fa-pen" aria-hidden="true"></i>
+              </button>
+              <input type="time" class="notify-time__input" data-slot="0" tabindex="-1" aria-hidden="true" />
+            </div>
+            <div class="notify-time" data-slot="1">
+              <span class="notify-time__badge">2</span>
+              <span class="notify-time__body">
+                <span class="notify-time__label" data-i18n="notifyAlarm">Reminder</span>
+                <span class="notify-time__value" data-time-value="1" dir="ltr">12:00</span>
+              </span>
+              <button type="button" class="notify-time__edit" data-edit="1" aria-label="Edit time" title="Edit time">
+                <i class="fa-solid fa-pen" aria-hidden="true"></i>
+              </button>
+              <input type="time" class="notify-time__input" data-slot="1" tabindex="-1" aria-hidden="true" />
+            </div>
+            <div class="notify-time" data-slot="2">
+              <span class="notify-time__badge">3</span>
+              <span class="notify-time__body">
+                <span class="notify-time__label" data-i18n="notifyAlarm">Reminder</span>
+                <span class="notify-time__value" data-time-value="2" dir="ltr">18:00</span>
+              </span>
+              <button type="button" class="notify-time__edit" data-edit="2" aria-label="Edit time" title="Edit time">
+                <i class="fa-solid fa-pen" aria-hidden="true"></i>
+              </button>
+              <input type="time" class="notify-time__input" data-slot="2" tabindex="-1" aria-hidden="true" />
+            </div>
+            <div class="notify-time" data-slot="3">
+              <span class="notify-time__badge">4</span>
+              <span class="notify-time__body">
+                <span class="notify-time__label" data-i18n="notifyAlarm">Reminder</span>
+                <span class="notify-time__value" data-time-value="3" dir="ltr">22:00</span>
+              </span>
+              <button type="button" class="notify-time__edit" data-edit="3" aria-label="Edit time" title="Edit time">
+                <i class="fa-solid fa-pen" aria-hidden="true"></i>
+              </button>
+              <input type="time" class="notify-time__input" data-slot="3" tabindex="-1" aria-hidden="true" />
+            </div>
           </div>
         </div>
 

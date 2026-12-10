@@ -88,7 +88,7 @@ const settingsSheet = document.querySelector("#settingsSheet");
 const settingsClose = document.querySelector("#settingsClose");
 const settingsBackdrop = document.querySelector("#settingsBackdrop");
 const navHomeBtn = document.querySelector("#navHomeBtn");
-const appBellBtn = document.querySelector("#appBellBtn");
+const notificationsEnabledInput = document.querySelector("#notificationsEnabledInput");
 const languageCurrent = document.querySelector("#languageCurrent");
 const copyWalletBtn = document.querySelector("#copyWalletBtn");
 const copyWalletLabel = document.querySelector("#copyWalletLabel");
@@ -238,8 +238,12 @@ const I18N = {
     alertWindMsg: "Wind alert: {wind} km/h is above your {limit} km/h limit.",
     alertSaved: "Alert settings saved",
     notifyTimes: "Notification times",
-    notifyTimesHint: "Choose when the app sends its daily weather updates.",
+    notifyTimesHint: "Tap the pencil on any reminder to pick its time.",
     notifyTimesSaved: "Notification times saved",
+    notificationsEnabled: "Daily weather notifications",
+    notificationsEnabledHint: "4 reminders a day at the times you choose.",
+    notifyAlarm: "Reminder",
+    notifyEdit: "Edit time",
     offlineMode: "Offline — showing the last saved weather.",
     lastUpdated: "Last updated {time}",
     expectedSummary: "{cond}. {low}° to {high}° — warmest {warm}.",
@@ -398,8 +402,12 @@ const I18N = {
     alertWindMsg: "تنبيه رياح: {wind} كم/س أعلى من حدك ({limit} كم/س).",
     alertSaved: "تم حفظ إعدادات التنبيه",
     notifyTimes: "مواعيد الإشعارات",
-    notifyTimesHint: "اختار أوقات إشعارات الطقس اليومية.",
+    notifyTimesHint: "دوس على القلم جنب أي تنبيه تختار وقته.",
     notifyTimesSaved: "تم حفظ مواعيد الإشعارات",
+    notificationsEnabled: "إشعارات الطقس اليومية",
+    notificationsEnabledHint: "٤ تنبيهات في اليوم بالأوقات اللي تختارها.",
+    notifyAlarm: "تنبيه",
+    notifyEdit: "تعديل الوقت",
     offlineMode: "بدون اتصال — بنعرض آخر بيانات محفوظة.",
     lastUpdated: "آخر تحديث {time}",
     expectedSummary: "{cond}. من {low}° إلى {high}° — الأكثر حرارة {warm}.",
@@ -1185,13 +1193,63 @@ function hideOfflineBanner() {
 }
 
 // ================ Custom notification times (app only) ================
+const DEFAULT_NOTIFY_TIMES = ["07:00", "12:00", "18:00", "22:00"];
+
+// Formats "HH:mm" using the page language, but always with Latin digits.
+function formatNotifyTime(value) {
+  const match = String(value || "").match(/^(\d{1,2}):(\d{2})/);
+  if (!match) return String(value || "");
+  const date = new Date();
+  date.setHours(Number(match[1]), Number(match[2]), 0, 0);
+  try {
+    return date.toLocaleTimeString(dateLocale(), { hour: "numeric", minute: "2-digit" });
+  } catch (err) {
+    return String(value || "");
+  }
+}
+
+function paintNotificationTime(index) {
+  const input = notifyTimeInputs[index];
+  const valueEl = document.querySelector(`[data-time-value="${index}"]`);
+  if (input && valueEl) valueEl.textContent = formatNotifyTime(input.value);
+}
+
+function openNotificationPicker(input) {
+  if (!input) return;
+  // showPicker() opens the native clock/keyboard picker; click() is the
+  // fallback for older WebViews that do not implement it.
+  try {
+    if (typeof input.showPicker === "function") {
+      input.showPicker();
+      return;
+    }
+  } catch (err) {}
+  try {
+    input.focus({ preventScroll: true });
+  } catch (err) {
+    input.focus();
+  }
+  try {
+    input.click();
+  } catch (err) {}
+}
+
+function refreshNotificationsToggle() {
+  if (!notificationsEnabledInput) return;
+  const bridge = window.WeatherBridge;
+  if (!bridge || typeof bridge.getNotificationsEnabled !== "function") return;
+  try {
+    notificationsEnabledInput.checked = !!bridge.getNotificationsEnabled();
+  } catch (err) {}
+}
+
 function initNotificationTimes() {
   const bridge = window.WeatherBridge;
   const hasBridge = !!(bridge && typeof bridge.getNotificationTimes === "function");
   if (notificationTimesGroup) notificationTimesGroup.hidden = !hasBridge;
   if (!hasBridge) return;
 
-  let times = ["07:00", "12:00", "18:00", "22:00"];
+  let times = DEFAULT_NOTIFY_TIMES.slice();
   try {
     const parsed = JSON.parse(bridge.getNotificationTimes() || "[]");
     if (Array.isArray(parsed) && parsed.length) {
@@ -1199,9 +1257,38 @@ function initNotificationTimes() {
     }
   } catch (err) {}
   notifyTimeInputs.forEach((input, index) => {
-    input.value = times[index] || "";
-    input.addEventListener("change", saveNotificationTimes);
+    input.value = times[index] || DEFAULT_NOTIFY_TIMES[index] || "07:00";
+    paintNotificationTime(index);
+
+    const row = input.closest(".notify-time");
+    const editButton = row ? row.querySelector(".notify-time__edit") : null;
+    const editLabel = t("notifyEdit");
+    if (editButton) {
+      editButton.setAttribute("aria-label", editLabel);
+      editButton.title = editLabel;
+      editButton.addEventListener("click", function () {
+        openNotificationPicker(input);
+      });
+    }
+    input.addEventListener("change", function () {
+      paintNotificationTime(index);
+      saveNotificationTimes();
+    });
   });
+
+  if (notificationsEnabledInput) {
+    refreshNotificationsToggle();
+    notificationsEnabledInput.addEventListener("change", function () {
+      try {
+        bridge.setNotificationsEnabled(!!notificationsEnabledInput.checked);
+        showToast(notificationsEnabledInput.checked ? t("alertsOn") : t("alertsOff"));
+      } catch (err) {}
+      // The native side may need to ask for permission first, so re-read the
+      // real state after the user answers the system dialog.
+      setTimeout(refreshNotificationsToggle, 800);
+      setTimeout(refreshNotificationsToggle, 2400);
+    });
+  }
 }
 
 function saveNotificationTimes() {
@@ -1661,6 +1748,12 @@ function applyLanguage() {
   document.querySelectorAll('[data-i18n="copy"]').forEach((el)=>{ if(el.id !== "copyWalletLabel") el.textContent = t("copy"); });
   if (copyWalletLabel && !copyWalletLabel.dataset.copied) copyWalletLabel.textContent = t('copy');
   renderUpdateCheck();
+  notifyTimeInputs.forEach((input, index) => paintNotificationTime(index));
+  document.querySelectorAll(".notify-time__edit").forEach((button) => {
+    const label = t("notifyEdit");
+    button.setAttribute("aria-label", label);
+    button.title = label;
+  });
 
   localStorage.setItem("weather-lang", currentLang);
   renderLocalTime();
@@ -2326,19 +2419,21 @@ function applyRuntimeTweaks() {
   const isApp = !!(bridge && typeof bridge.getVersionName === "function");
   const bottomNav = document.querySelector(".bottom-nav");
 
-  // Website only: hide alerts button and use two columns. App keeps it.
-  if (appBellBtn) {
-    appBellBtn.hidden = !isApp;
-    appBellBtn.setAttribute("aria-hidden", isApp ? "false" : "true");
-  }
-  if (bottomNav) bottomNav.classList.toggle("bottom-nav--two", !isApp);
+  // The alerts bell now lives only inside Settings, so the bottom nav always
+  // uses two columns (Home + Settings) on both the app and the website.
+  if (bottomNav) bottomNav.classList.add("bottom-nav--two");
   document.querySelectorAll(".settings-app-only").forEach((el) => {
     el.hidden = !isApp;
   });
 }
 
-function openSettings(open) {
+let settingsHistoryPushed = false;
+
+function openSettings(open, options) {
   if (!settingsSheet) return;
+  const wasOpen = settingsSheet.classList.contains("is-open");
+  const panel = settingsSheet.querySelector(".settings-sheet__panel");
+  if (open && !wasOpen && panel) panel.style.transform = "";
   settingsSheet.classList.toggle("is-open", !!open);
   settingsSheet.setAttribute("aria-hidden", open ? "false" : "true");
   document.body.classList.toggle("settings-open", !!open);
@@ -2346,19 +2441,95 @@ function openSettings(open) {
     settingsBtn.classList.toggle("is-active", !!open);
     settingsBtn.setAttribute("aria-expanded", open ? "true" : "false");
   }
+
+  if (open) {
+    refreshNotificationsToggle();
+    if (!wasOpen && !settingsHistoryPushed) {
+      try {
+        history.pushState({ weatherSheet: "settings" }, "");
+        settingsHistoryPushed = true;
+      } catch (err) {}
+    }
+    return;
+  }
+
+  // Closing: consume the history entry we pushed so the hardware back button
+  // stays in sync. A popstate-driven close already consumed it.
+  const fromHistory = !!(options && options.fromHistory);
+  if (settingsHistoryPushed) {
+    settingsHistoryPushed = false;
+    if (!fromHistory) {
+      try {
+        history.back();
+      } catch (err) {}
+    }
+  }
 }
 
-function updateBellUI() {
-  const bridge = window.WeatherBridge;
-  let on = false;
-  try { on = !!(bridge && bridge.getNotificationsEnabled && bridge.getNotificationsEnabled()); } catch (e) {}
-  if (!appBellBtn) return;
-  appBellBtn.classList.toggle("is-on", on);
-  const icon = appBellBtn.querySelector("i");
-  if (icon) icon.className = on ? "fa-solid fa-bell" : "fa-regular fa-bell";
-  const label = on ? t("alertsOn") : t("alertsOff");
-  appBellBtn.setAttribute("aria-label", label);
-  appBellBtn.title = label;
+// Drag a bottom sheet down to close it. Only starts when the panel is scrolled
+// to the top, so normal scrolling and the hourly strip still work.
+function bindSheetSwipe(sheet, closeFn) {
+  if (!sheet) return;
+  const panel = sheet.querySelector(".settings-sheet__panel");
+  if (!panel) return;
+  let startY = 0;
+  let distance = 0;
+  let startedAt = 0;
+  let dragging = false;
+  const threshold = 96;
+
+  panel.addEventListener(
+    "touchstart",
+    function (event) {
+      if (!sheet.classList.contains("is-open")) return;
+      if (window.innerWidth >= 900) return;
+      if (panel.scrollTop > 0) return;
+      if (!event.touches || event.touches.length !== 1) return;
+      startY = event.touches[0].clientY;
+      distance = 0;
+      startedAt = Date.now();
+      dragging = true;
+      panel.classList.add("is-dragging");
+    },
+    { passive: true }
+  );
+
+  panel.addEventListener(
+    "touchmove",
+    function (event) {
+      if (!dragging) return;
+      const touch = event.touches && event.touches[0];
+      if (!touch) return;
+      distance = Math.max(0, touch.clientY - startY);
+      if (distance > 0) {
+        panel.style.transform = `translateY(${distance}px)`;
+        if (event.cancelable) event.preventDefault();
+      }
+    },
+    { passive: false }
+  );
+
+  function finish() {
+    if (!dragging) return;
+    dragging = false;
+    panel.classList.remove("is-dragging");
+    const elapsed = Math.max(Date.now() - startedAt, 1);
+    const velocity = distance / elapsed;
+    const shouldClose = distance >= threshold || (distance > 48 && velocity > 0.55);
+    if (shouldClose) {
+      panel.style.transform = "translateY(100%)";
+      setTimeout(function () {
+        closeFn();
+        panel.style.transform = "";
+      }, 170);
+    } else {
+      panel.style.transform = "";
+    }
+    distance = 0;
+  }
+
+  panel.addEventListener("touchend", finish);
+  panel.addEventListener("touchcancel", finish);
 }
 
 if (settingsBtn) settingsBtn.addEventListener("click", () => openSettings(!settingsSheet?.classList.contains("is-open")));
@@ -2367,21 +2538,17 @@ if (settingsBackdrop) settingsBackdrop.addEventListener("click", () => openSetti
 if (navHomeBtn) navHomeBtn.addEventListener("click", () => { openSettings(false); window.scrollTo({ top: 0, behavior: "smooth" }); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") { openSettings(false); closeDaySheet(); } });
 
-if (appBellBtn) {
-  appBellBtn.addEventListener("click", function () {
-    const bridge = window.WeatherBridge;
-    if (!bridge || !bridge.setNotificationsEnabled) {
-      openSettings(true);
-      return;
-    }
-    try {
-      const next = !bridge.getNotificationsEnabled();
-      bridge.setNotificationsEnabled(next);
-      setTimeout(updateBellUI, 700);
-      setTimeout(updateBellUI, 1800);
-    } catch (e) {}
-  });
-}
+// Hardware/browser back closes the open sheet instead of leaving the page.
+window.addEventListener("popstate", function () {
+  if (settingsSheet && settingsSheet.classList.contains("is-open")) {
+    openSettings(false, { fromHistory: true });
+    return;
+  }
+  if (daySheet && daySheet.classList.contains("is-open")) closeDaySheet();
+});
+
+bindSheetSwipe(settingsSheet, () => openSettings(false));
+bindSheetSwipe(daySheet, closeDaySheet);
 
 if (copyWalletBtn) {
   copyWalletBtn.addEventListener("click", async function () {
@@ -2437,7 +2604,6 @@ window.addEventListener("offline", function () {
 });
 
 applyRuntimeTweaks();
-updateBellUI();
 initNotificationTimes();
 bindAlertSettings();
 renderSavedCities();

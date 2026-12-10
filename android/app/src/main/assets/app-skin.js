@@ -56,36 +56,6 @@
     (document.head || document.documentElement).appendChild(style);
   }
 
-  // 3) Bottom-nav alerts button uses the Android bridge when running inside the app.
-  var bell = document.getElementById("appBellBtn");
-  var bridge = window.WeatherBridge;
-  var nav = document.querySelector(".bottom-nav");
-  if (nav && bell) {
-    // App keeps the alerts button; the website hides it.
-    bell.hidden = false;
-    bell.removeAttribute("aria-hidden");
-    nav.classList.remove("bottom-nav--two");
-  }
-  if (bell && bridge) {
-    function paintBell() {
-      var on = false;
-      try { on = !!bridge.getNotificationsEnabled(); } catch (e) {}
-      bell.classList.toggle("is-on", on);
-      var icon = bell.querySelector("i");
-      if (icon) icon.className = on ? "fa-solid fa-bell" : "fa-regular fa-bell";
-      bell.setAttribute("aria-label", on ? "Notifications on" : "Notifications off");
-      bell.title = on ? "Notifications on" : "Notifications off";
-    }
-    paintBell();
-    bell.addEventListener("click", function (e) {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      try {
-        bridge.setNotificationsEnabled(!bridge.getNotificationsEnabled());
-        setTimeout(paintBell, 700);
-        setTimeout(paintBell, 1800);
-      } catch (err) {}
-    }, true);
-    window.addEventListener("focus", paintBell);
-  }
+  // 3) Notifications moved inside Settings; the bottom nav keeps its two
+  // columns (Home + Settings) on both the app and the website.
 })();
