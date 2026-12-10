@@ -2127,7 +2127,7 @@ body { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
 .settings-select{flex:0 0 auto;max-width:46%;padding:9px 34px 9px 12px;border-radius:12px;border:1px solid rgba(148,180,255,.24);background:rgba(15,23,42,.9);color:#f4f8ff;font:inherit;font-size:13px;font-weight:600;cursor:pointer;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%237dd3fc' d='M1.4 0 6 4.6 10.6 0 12 1.4 6 7.4 0 1.4z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
 html[dir="rtl"] .settings-select{padding:9px 12px 9px 34px;background-position:left 12px center}
 .settings-select:focus-visible{outline:2px solid rgba(125,211,252,.65);outline-offset:2px}
-#appVersionBadge{display:none!important}
+#appVersionBadge,.app-version-badge,[data-app-version-badge]{display:none!important;visibility:hidden!important;pointer-events:none!important}
 .settings-footnote{margin:6px 4px 0;text-align:center;font-size:12px;color:#8ea2c2}
 body.settings-open{overflow:hidden}
 @media (min-width:900px){.bottom-nav{left:50%;right:auto;transform:translateX(-50%);width:min(560px,calc(100% - 24px))}.settings-sheet__panel{left:50%;right:auto;transform:translateX(-50%);width:min(680px,calc(100% - 24px));border-radius:28px;bottom:16px;border-bottom:1px solid rgba(148,180,255,.16)}}

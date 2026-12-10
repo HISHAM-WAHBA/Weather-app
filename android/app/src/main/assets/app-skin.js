@@ -7,6 +7,36 @@
 
   var hasBottomNav = !!document.querySelector(".bottom-nav");
 
+  // 0) The version number must only live in Settings → Updates. Older APK
+  // builds injected a floating badge, so remove it now and keep watching for
+  // a late injection (the old skin can run after the page finishes loading).
+  function removeLegacyVersionBadge() {
+    var selector = "#appVersionBadge, .app-version-badge, [data-app-version-badge]";
+    var nodes = document.querySelectorAll(selector);
+    for (var i = 0; i < nodes.length; i++) {
+      if (nodes[i] && nodes[i].parentNode) nodes[i].parentNode.removeChild(nodes[i]);
+    }
+  }
+  var badgeSweepQueued = false;
+  function queueBadgeSweep() {
+    if (badgeSweepQueued) return;
+    badgeSweepQueued = true;
+    var run = function () {
+      badgeSweepQueued = false;
+      removeLegacyVersionBadge();
+    };
+    if (window.requestAnimationFrame) window.requestAnimationFrame(run);
+    else setTimeout(run, 50);
+  }
+  removeLegacyVersionBadge();
+  if (typeof MutationObserver === "function" && document.body) {
+    new MutationObserver(queueBadgeSweep).observe(document.body, {
+      childList: true,
+      subtree: true
+    });
+  }
+  window.addEventListener("load", queueBadgeSweep);
+
   // 1) Old builds of the page had a top navbar and a footer. If the live page
   // is still on that version, hide them only when the new bottom nav exists so
   // the user is never left without navigation.
@@ -17,12 +47,13 @@
     if (footer && footer.parentNode) footer.parentNode.removeChild(footer);
   }
 
-  // 2) App-only skin: solid bottom bar, no expensive blur/shadow work, version
-  // badge pinned above the navbar, and hidden scrollbars.
+  // 2) App-only skin: solid bottom bar, no expensive blur/shadow work, legacy
+  // version badge kept hidden, and hidden scrollbars.
   if (!document.getElementById("appSkinStyle")) {
     var style = document.createElement("style");
     style.id = "appSkinStyle";
     style.textContent = [
+      "#appVersionBadge,.app-version-badge,[data-app-version-badge]{display:none!important;visibility:hidden!important}",
       ".bottom-nav{background:rgba(8,13,28,.96)!important;backdrop-filter:none!important;",
       "-webkit-backdrop-filter:none!important}",
       ".settings-sheet__panel,.settings-row,.settings-close{backdrop-filter:none!important;",

@@ -246,6 +246,7 @@ const I18N = {
     notifyEdit: "Edit time",
     offlineMode: "Offline — showing the last saved weather.",
     lastUpdated: "Last updated {time}",
+    offlineNoCache: "No internet connection. Connect once to save the weather for offline use.",
     expectedSummary: "{cond}. {low}° to {high}° — warmest {warm}.",
     expectedRain: " Rain possible {when}.",
     copyright:
@@ -410,6 +411,7 @@ const I18N = {
     notifyEdit: "تعديل الوقت",
     offlineMode: "بدون اتصال — بنعرض آخر بيانات محفوظة.",
     lastUpdated: "آخر تحديث {time}",
+    offlineNoCache: "مفيش اتصال بالنت. اتصل مرة واحدة عشان نحفظ الطقس لاستخدامه بدون نت.",
     expectedSummary: "{cond}. من {low}° إلى {high}° — الأكثر حرارة {warm}.",
     expectedRain: " احتمال مطر {when}.",
     copyright: '© 2025 جميع الحقوق محفوظة. تصميم <a href="https://hishamwahba.zya.me" target="_blank" rel="noopener noreferrer">هشام وهبة.</a>',
@@ -1162,11 +1164,11 @@ function saveWeatherCache(data, query) {
   } catch (err) {}
 }
 
-function loadWeatherCache(query) {
+function loadWeatherCache(query, allowAny) {
   try {
     const raw = JSON.parse(localStorage.getItem(WEATHER_CACHE_KEY) || "null");
     if (!raw || !raw.data || !raw.at || !raw.data.current || raw.data.error) return null;
-    if (query && raw.query && String(raw.query).toLowerCase() !== String(query).toLowerCase()) {
+    if (!allowAny && query && raw.query && String(raw.query).toLowerCase() !== String(query).toLowerCase()) {
       return null;
     }
     return raw;
@@ -2024,6 +2026,16 @@ async function startApp(city, force = false) {
   hideWeatherAlerts();
   hideError();
   showLoading();
+  // If the device already knows it is offline, show the saved result right
+  // away instead of waiting for a network timeout.
+  if (navigator.onLine === false) {
+    const cached = loadWeatherCache(query) || loadWeatherCache(null, true);
+    if (cached) {
+      renderCachedWeather(cached, query);
+      hideLoading();
+      return;
+    }
+  }
   try {
     weatherData = await getData(query, FORECAST_DAYS, currentLang);
     if (!weatherData.error) {
@@ -2053,21 +2065,24 @@ async function startApp(city, force = false) {
       hydrateSavedSummaries();
     } else {
       // A failed request (no connection, server hiccup) still shows the last
-      // saved weather for this city with a clear "last updated" note.
-      const cached = loadWeatherCache(query);
+      // saved weather with a clear "last updated" note. Prefer the cache for
+      // this exact city, then fall back to whatever was saved last.
+      const cached = loadWeatherCache(query) || loadWeatherCache(null, true);
       if (cached) {
         renderCachedWeather(cached, query);
       } else {
+        hideOfflineBanner();
         showError(weatherData.error.message || t("errCity"));
       }
     }
   } catch (err) {
     console.error("Network error:", err);
-    const cached = loadWeatherCache(query);
+    const cached = loadWeatherCache(query) || loadWeatherCache(null, true);
     if (cached) {
       renderCachedWeather(cached, query);
     } else {
-      showError(t("errNetwork"));
+      hideOfflineBanner();
+      showError(navigator.onLine === false ? t("offlineNoCache") : t("errNetwork"));
     }
   } finally {
     hideLoading();
@@ -2084,8 +2099,11 @@ function renderCachedWeather(cached, query) {
   renderSavedCities();
   applySavedCitySummaries();
   updateSaveCityButton();
+  // The air-quality request needs a connection, so never leave another city's
+  // AQI on screen while showing the cached forecast.
+  renderAirQuality(null);
   showOfflineBanner(cached.at);
-  lastFetchedQuery = String(query).toLowerCase();
+  lastFetchedQuery = String(cached.query || query).toLowerCase();
 }
 
 // ================ Selected-day helpers ================
@@ -2403,16 +2421,30 @@ if (weekList) {
 // ================ Website/app-only adjustments ================
 function applyRuntimeTweaks() {
   // Both app and website: remove any legacy floating version badge, including
-  // one injected later by an older installed APK's app-skin.js.
+  // one injected later by an older installed APK's app-skin.js. The observer
+  // stays active for the whole session because the old skin is injected after
+  // the page finishes loading and can arrive at any time on slow networks.
+  const BADGE_SELECTOR = "#appVersionBadge, .app-version-badge, [data-app-version-badge]";
   const removeBadge = () => {
-    const badge = document.getElementById("appVersionBadge");
-    if (badge && badge.parentNode) badge.parentNode.removeChild(badge);
+    document.querySelectorAll(BADGE_SELECTOR).forEach((badge) => {
+      if (badge && badge.parentNode) badge.parentNode.removeChild(badge);
+    });
   };
   removeBadge();
   if (typeof MutationObserver === "function" && document.body) {
-    const observer = new MutationObserver(removeBadge);
-    observer.observe(document.body, { childList: true, subtree: false });
-    setTimeout(() => observer.disconnect(), 10000);
+    const observer = new MutationObserver((mutations) => {
+      for (const mutation of mutations) {
+        for (const node of mutation.addedNodes) {
+          if (node.nodeType !== 1) continue;
+          if (node.matches && node.matches(BADGE_SELECTOR)) {
+            if (node.parentNode) node.parentNode.removeChild(node);
+          } else if (node.querySelector && node.querySelector(BADGE_SELECTOR)) {
+            removeBadge();
+          }
+        }
+      }
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
   }
 
   const bridge = window.WeatherBridge;
@@ -2597,10 +2629,15 @@ if (daySheetBackdrop) daySheetBackdrop.addEventListener("click", closeDaySheet);
 if (offlineBanner) {
   window.addEventListener("online", function () {
     if (weatherData && !weatherData.error) hideOfflineBanner();
+    // Refresh automatically once the connection comes back.
+    if (currentQuery) startApp(currentQuery, true);
   });
 }
 window.addEventListener("offline", function () {
-  if (weatherData && !weatherData.error) showOfflineBanner(Date.now());
+  if (weatherData && !weatherData.error) {
+    const cached = loadWeatherCache(null, true);
+    showOfflineBanner(cached ? cached.at : Date.now());
+  }
 });
 
 applyRuntimeTweaks();
