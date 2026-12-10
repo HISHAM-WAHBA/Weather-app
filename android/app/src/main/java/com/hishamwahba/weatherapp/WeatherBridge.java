@@ -26,6 +26,7 @@ public class WeatherBridge {
             double lon = Double.parseDouble(longitude);
             Prefs.saveCity(activity, name, country, lat, lon, language);
             NotificationScheduler.scheduleNext(activity);
+            WeatherWidgetProvider.refresh(activity);
         } catch (Throwable t) {
             Log.w(TAG, "Could not store last city", t);
         }
@@ -65,6 +66,42 @@ public class WeatherBridge {
     @JavascriptInterface
     public void setNotificationsEnabled(final boolean enabled) {
         activity.runOnUiThread(() -> activity.setNotificationsEnabledFromWeb(enabled));
+    }
+
+    /** The user's chosen daily notification times, as a JSON array of "HH:mm". */
+    @JavascriptInterface
+    public String getNotificationTimes() {
+        return Prefs.notificationTimes(activity);
+    }
+
+    /** Saves the chosen times (JSON array of "HH:mm") and re-arms the alarms. */
+    @JavascriptInterface
+    public void setNotificationTimes(String json) {
+        Prefs.setNotificationTimes(activity, json);
+        NotificationScheduler.scheduleNext(activity);
+    }
+
+    /** Personal alert thresholds as a JSON object: enabled, heat, rain, wind. */
+    @JavascriptInterface
+    public String getAlertRules() {
+        return Prefs.alertRules(activity);
+    }
+
+    @JavascriptInterface
+    public void setAlertRules(String json) {
+        Prefs.setAlertRules(activity, json);
+    }
+
+    /** Writes the home-screen widget so it matches the app without reopening it. */
+    @JavascriptInterface
+    public void refreshWidget() {
+        WeatherWidgetProvider.refresh(activity);
+    }
+
+    /** Opens the Android share sheet with the weather summary. */
+    @JavascriptInterface
+    public void shareText(String title, String text) {
+        activity.runOnUiThread(() -> activity.shareFromWeb(title, text));
     }
 
     /** Current installed version, shown in the settings sheet. */

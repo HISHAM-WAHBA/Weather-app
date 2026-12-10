@@ -32,6 +32,17 @@
             android:name=".WeatherAlarmReceiver"
             android:exported="false" />
         <receiver
+            android:name=".WeatherWidgetProvider"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.hishamwahba.weatherapp.WIDGET_REFRESH" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/weather_widget_info" />
+        </receiver>
+        <receiver
             android:name=".BootReceiver"
             android:enabled="true"
             android:exported="false">

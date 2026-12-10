@@ -16,16 +16,19 @@ public class WeatherAlarmReceiver extends BroadcastReceiver {
     public void onReceive(Context context, Intent intent) {
         final PendingResult result = goAsync();
         final int slot = intent == null ? 0 : intent.getIntExtra(NotificationScheduler.EXTRA_SLOT, 0);
+        final Context app = context.getApplicationContext();
         ExecutorService executor = Executors.newSingleThreadExecutor();
         executor.execute(() -> {
             try {
                 WeatherWorker.refreshAndNotify(
-                        context.getApplicationContext(), NotificationScheduler.hourForSlot(slot));
+                        app,
+                        NotificationScheduler.hourForSlot(app, slot),
+                        NotificationScheduler.minuteForSlot(app, slot));
             } catch (Throwable t) {
                 Log.w(TAG, "Weather notification failed", t);
             } finally {
                 try {
-                    NotificationScheduler.scheduleNext(context.getApplicationContext());
+                    NotificationScheduler.scheduleNext(app);
                 } catch (Throwable ignored) {
                 }
                 executor.shutdown();

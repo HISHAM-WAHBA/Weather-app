@@ -29,6 +29,42 @@ const forecastLocation = document.querySelector("#forecastLocation");
 const forecastRangeLabel = document.querySelector("#forecastRangeLabel");
 const todaySkeleton = document.querySelector("#todaySkeleton");
 
+// New sections: saved cities, share, tips, air quality, sun/moon, alerts.
+const saveCityBtn = document.querySelector("#saveCityBtn");
+const shareWeatherBtn = document.querySelector("#shareWeatherBtn");
+const savedCitiesSection = document.querySelector("#savedCitiesSection");
+const savedCitiesList = document.querySelector("#savedCitiesList");
+const savedCitiesCount = document.querySelector("#savedCitiesCount");
+const offlineBanner = document.querySelector("#offlineBanner");
+const lastUpdatedText = document.querySelector("#lastUpdatedText");
+const weatherAlertBanner = document.querySelector("#weatherAlertBanner");
+const weatherAlertMessages = document.querySelector("#weatherAlertMessages");
+const weatherAlertDismiss = document.querySelector("#weatherAlertDismiss");
+const tipsList = document.querySelector("#tipsList");
+const tipsLocation = document.querySelector("#tipsLocation");
+const aqiValue = document.querySelector("#aqiValue");
+const aqiLabel = document.querySelector("#aqiLabel");
+const aqiAdvice = document.querySelector("#aqiAdvice");
+const aqiPm25 = document.querySelector("#aqiPm25");
+const aqiPm10 = document.querySelector("#aqiPm10");
+const airQualityUpdated = document.querySelector("#airQualityUpdated");
+const sunMoonGrid = document.querySelector("#sunMoonGrid");
+const sunMoonDate = document.querySelector("#sunMoonDate");
+const daySheet = document.querySelector("#daySheet");
+const daySheetBackdrop = document.querySelector("#daySheetBackdrop");
+const daySheetClose = document.querySelector("#daySheetClose");
+const daySheetTitle = document.querySelector("#daySheetTitle");
+const daySheetSummary = document.querySelector("#daySheetSummary");
+const daySheetHourly = document.querySelector("#daySheetHourly");
+const daySheetDetails = document.querySelector("#daySheetDetails");
+const appToast = document.querySelector("#appToast");
+const alertRulesEnabled = document.querySelector("#alertRulesEnabled");
+const alertHeatInput = document.querySelector("#alertHeatInput");
+const alertRainInput = document.querySelector("#alertRainInput");
+const alertWindInput = document.querySelector("#alertWindInput");
+const notificationTimesGroup = document.querySelector("#notificationTimesGroup");
+const notifyTimeInputs = document.querySelectorAll('#notifyTimes input[type="time"]');
+
 const tempWrapper = document.querySelector("#tempWrapper");
 
 //!  >>>>>>>>>>>>>>>>>>>>>today HTML elements<<<<<<<<<<<<<<<<<<<<<<<<<<<<
@@ -127,6 +163,85 @@ const I18N = {
     condSnowy: "Snowy spells",
     condThunder: "Thunderstorms",
     condFog: "Foggy",
+    saveCity: "Save city",
+    savedCities: "SAVED CITIES",
+    noSavedCities: "Save cities you follow to switch quickly.",
+    saveCityAdded: "City saved",
+    saveCityRemoved: "City removed",
+    share: "Share",
+    shareCopied: "Weather summary copied",
+    shareFailed: "Could not share right now.",
+    shareSummary: "Weather in {city}: {temp}°C, {cond}. High {high}° / Low {low}°.",
+    tipsEyebrow: "SMART TIPS",
+    tipsTitle: "Today's tips",
+    tipUmbrellaTitle: "Take an umbrella",
+    tipUmbrellaText: "Rain chance is {rain}% today. Keep an umbrella with you.",
+    tipHeatTitle: "Stay cool",
+    tipHeatText: "It feels like {temp}°C. Drink water and avoid long sun exposure.",
+    tipWalkTitle: "Great time for a walk",
+    tipWalkText: "Mild weather around {temp}°C makes outdoor plans comfortable.",
+    tipUvTitle: "High UV",
+    tipUvText: "UV index is {uv}. Use sunscreen and sunglasses.",
+    tipColdTitle: "Wear warm clothes",
+    tipColdText: "Temperature is around {temp}°C, so dress in warm layers.",
+    tipWindTitle: "Strong wind",
+    tipWindText: "Wind is around {wind} km/h. Secure loose items outdoors.",
+    tipHumidityTitle: "Humid air",
+    tipHumidityText: "Humidity is {humidity}%. It may feel warmer than the actual temperature.",
+    tipClearTitle: "Clear skies",
+    tipClearText: "No rain expected. A good day to be outside.",
+    airEyebrow: "AIR QUALITY",
+    airTitle: "Air you breathe",
+    airLoading: "Checking the air quality near you…",
+    airUnavailable: "Air quality data is unavailable right now.",
+    airUpdated: "Updated {time}",
+    aqiGood: "Good",
+    aqiModerate: "Moderate",
+    aqiSensitive: "Unhealthy for sensitive groups",
+    aqiUnhealthy: "Unhealthy",
+    aqiVery: "Very unhealthy",
+    aqiHazard: "Hazardous",
+    aqiAdviceGood: "Air is clear. A good time for outdoor activity.",
+    aqiAdviceModerate: "Air is acceptable. Sensitive people should take it easy.",
+    aqiAdviceSensitive: "Sensitive groups should reduce long outdoor effort.",
+    aqiAdviceUnhealthy: "Try to stay indoors and keep windows closed.",
+    aqiAdviceVery: "Avoid outdoor activity. Keep windows closed.",
+    aqiAdviceHazard: "Stay indoors. Avoid outdoor exercise entirely.",
+    sunMoonEyebrow: "SUN & MOON",
+    sunMoonTitle: "Daylight details",
+    dayLength: "Day length",
+    goldenHour: "Golden hour",
+    moonPhase: "Moon phase",
+    moonIllumination: "Moon illumination",
+    moonNew: "New moon",
+    moonWaxingCrescent: "Waxing crescent",
+    moonFirstQuarter: "First quarter",
+    moonWaxingGibbous: "Waxing gibbous",
+    moonFull: "Full moon",
+    moonWaningGibbous: "Waning gibbous",
+    moonLastQuarter: "Last quarter",
+    moonWaningCrescent: "Waning crescent",
+    dayDetailsEyebrow: "DAY DETAILS",
+    hourlyRain: "Hour by hour",
+    viewDay: "View full day",
+    alertRules: "Weather alerts",
+    alertRulesEnable: "Personal alerts",
+    alertRulesHint: "Warn me when the weather passes my limits.",
+    alertHeat: "Heat alert above",
+    alertHeatSub: "Notify me when it gets too hot.",
+    alertRain: "Rain alert above",
+    alertRainSub: "Notify me when rain is likely.",
+    alertWind: "Wind alert above",
+    alertWindSub: "Notify me about strong wind.",
+    alertHeatMsg: "Heat alert: {temp}°C is above your {limit}°C limit.",
+    alertRainMsg: "Rain alert: {rain}% chance is above your {limit}% limit.",
+    alertWindMsg: "Wind alert: {wind} km/h is above your {limit} km/h limit.",
+    alertSaved: "Alert settings saved",
+    notifyTimes: "Notification times",
+    notifyTimesHint: "Choose when the app sends its daily weather updates.",
+    notifyTimesSaved: "Notification times saved",
+    offlineMode: "Offline — showing the last saved weather.",
+    lastUpdated: "Last updated {time}",
     expectedSummary: "{cond}. {low}° to {high}° — warmest {warm}.",
     expectedRain: " Rain possible {when}.",
     copyright:
@@ -208,6 +323,85 @@ const I18N = {
     condSnowy: "ثلوج متقطعة",
     condThunder: "عاصفة رعدية",
     condFog: "ضباب",
+    saveCity: "حفظ المدينة",
+    savedCities: "المدن المحفوظة",
+    noSavedCities: "احفظ المدن اللي بتتابعها للتبديل بينها بسرعة.",
+    saveCityAdded: "تم حفظ المدينة",
+    saveCityRemoved: "تم حذف المدينة",
+    share: "مشاركة",
+    shareCopied: "تم نسخ ملخص الطقس",
+    shareFailed: "تعذّرت المشاركة دلوقتي.",
+    shareSummary: "الطقس في {city}: {temp}°س، {cond}. العظمى {high}° / الصغرى {low}°.",
+    tipsEyebrow: "نصائح ذكية",
+    tipsTitle: "نصائح اليوم",
+    tipUmbrellaTitle: "خد مظلة",
+    tipUmbrellaText: "احتمال المطر النهاردة {rain}%. خد مظلة معاك.",
+    tipHeatTitle: "اتجنب الحر",
+    tipHeatText: "الإحساس حوالي {temp}°س. اشرب مياه وقلل التعرض للشمس.",
+    tipWalkTitle: "وقت مناسب للمشي",
+    tipWalkText: "الجو معتدل حوالي {temp}°س، مناسب للأنشطة الخارجية.",
+    tipUvTitle: "أشعة فوق بنفسجية عالية",
+    tipUvText: "مؤشر الأشعة {uv}. استخدم واقي شمس ونظارة شمس.",
+    tipColdTitle: "البس ملابس دافية",
+    tipColdText: "الحرارة حوالي {temp}°س، فالبس طبقات دافية.",
+    tipWindTitle: "رياح قوية",
+    tipWindText: "سرعة الرياح حوالي {wind} كم/س. ثبّت أي حاجة خفيفة بره.",
+    tipHumidityTitle: "رطوبة عالية",
+    tipHumidityText: "الرطوبة {humidity}%. ممكن تحس بحرارة أعلى من الرقم الفعلي.",
+    tipClearTitle: "جو صافي",
+    tipClearText: "مفيش توقعات مطر. يوم مناسب للخروج.",
+    airEyebrow: "جودة الهواء",
+    airTitle: "الهواء اللي بتتنفسه",
+    airLoading: "بنراجع جودة الهواء القريبة منك…",
+    airUnavailable: "بيانات جودة الهواء غير متاحة دلوقتي.",
+    airUpdated: "آخر تحديث {time}",
+    aqiGood: "جيد",
+    aqiModerate: "متوسط",
+    aqiSensitive: "غير صحي للحساسين",
+    aqiUnhealthy: "غير صحي",
+    aqiVery: "غير صحي جداً",
+    aqiHazard: "خطير",
+    aqiAdviceGood: "الهواء نضيف. وقت مناسب للأنشطة الخارجية.",
+    aqiAdviceModerate: "الهواء مقبول. الحساسين يخففوا المجهود بره.",
+    aqiAdviceSensitive: "أصحاب الحساسية يقللوا المجهود الطويل بره.",
+    aqiAdviceUnhealthy: "حاول تفضل جوه البيت وتقفل الشبابيك.",
+    aqiAdviceVery: "اتجنب الأنشطة الخارجية واقفل الشبابيك.",
+    aqiAdviceHazard: "افضل جوه البيت واتجنب الرياضة بره تماماً.",
+    sunMoonEyebrow: "الشمس والقمر",
+    sunMoonTitle: "تفاصيل النهار",
+    dayLength: "طول النهار",
+    goldenHour: "الساعة الذهبية",
+    moonPhase: "طور القمر",
+    moonIllumination: "إضاءة القمر",
+    moonNew: "محاق",
+    moonWaxingCrescent: "هلال متزايد",
+    moonFirstQuarter: "تربيع أول",
+    moonWaxingGibbous: "أحدب متزايد",
+    moonFull: "بدر",
+    moonWaningGibbous: "أحدب متناقص",
+    moonLastQuarter: "تربيع أخير",
+    moonWaningCrescent: "هلال متناقص",
+    dayDetailsEyebrow: "تفاصيل اليوم",
+    hourlyRain: "ساعة بساعة",
+    viewDay: "عرض اليوم كامل",
+    alertRules: "تنبيهات الطقس",
+    alertRulesEnable: "تنبيهات شخصية",
+    alertRulesHint: "نبهني لما الطقس يعدّي الحدود اللي تحددها.",
+    alertHeat: "تنبيه حر أعلى من",
+    alertHeatSub: "نبهني لما الجو يسخن قوي.",
+    alertRain: "تنبيه مطر أعلى من",
+    alertRainSub: "نبهني لما احتمال المطر يزيد.",
+    alertWind: "تنبيه رياح أعلى من",
+    alertWindSub: "نبهني لما الرياح تبقى قوية.",
+    alertHeatMsg: "تنبيه حر: {temp}°س أعلى من حدك ({limit}°س).",
+    alertRainMsg: "تنبيه مطر: الاحتمال {rain}% أعلى من حدك ({limit}%).",
+    alertWindMsg: "تنبيه رياح: {wind} كم/س أعلى من حدك ({limit} كم/س).",
+    alertSaved: "تم حفظ إعدادات التنبيه",
+    notifyTimes: "مواعيد الإشعارات",
+    notifyTimesHint: "اختار أوقات إشعارات الطقس اليومية.",
+    notifyTimesSaved: "تم حفظ مواعيد الإشعارات",
+    offlineMode: "بدون اتصال — بنعرض آخر بيانات محفوظة.",
+    lastUpdated: "آخر تحديث {time}",
     expectedSummary: "{cond}. من {low}° إلى {high}° — الأكثر حرارة {warm}.",
     expectedRain: " احتمال مطر {when}.",
     copyright: '© 2025 جميع الحقوق محفوظة. تصميم <a href="https://hishamwahba.zya.me" target="_blank" rel="noopener noreferrer">هشام وهبة.</a>',
@@ -280,6 +474,20 @@ let searchDebounceTimer;
 // Which day the big card is showing: 0 = today, 1..6 = a tapped week-list row.
 let selectedDayIndex = 0;
 
+// Local persistence keys (nothing leaves the device).
+const SAVED_CITIES_KEY = "weather-saved-cities-v1";
+const SAVED_SUMMARIES_KEY = "weather-saved-summaries-v1";
+const WEATHER_CACHE_KEY = "weather-cache-v1";
+const ALERT_RULES_KEY = "weather-alert-rules-v1";
+
+let savedCities = loadSavedCities();
+let savedSummaries = loadSavedSummaries();
+let alertRules = loadAlertRules();
+let pendingCityLabel = null;
+let lastAirQuality = null;
+let toastTimer = null;
+let toastHideTimer = null;
+
 const THEME_PREFIX = "theme-";
 const ALL_THEMES = [
   "theme-clear-day", "theme-clear-night", "theme-clear-sunset",
@@ -316,6 +524,792 @@ function escapeHTML(value) {
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#039;");
+}
+
+const SITE_URL = "https://weather-app-sooty-phi-31.vercel.app/";
+const AIR_ENDPOINT = "https://air-quality-api.open-meteo.com/v1/air-quality";
+
+function clampNumber(value, min, max, fallback) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+
+function copyTextFallback(text) {
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.setAttribute("readonly", "");
+  ta.style.position = "fixed";
+  ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.select();
+  let ok = false;
+  try {
+    ok = document.execCommand("copy");
+  } catch (err) {
+    ok = false;
+  }
+  ta.remove();
+  if (!ok) throw new Error("copy-failed");
+}
+
+function showToast(message) {
+  if (!appToast) return;
+  appToast.textContent = message;
+  appToast.hidden = false;
+  requestAnimationFrame(() => appToast.classList.add("is-visible"));
+  clearTimeout(toastTimer);
+  clearTimeout(toastHideTimer);
+  toastTimer = setTimeout(() => {
+    appToast.classList.remove("is-visible");
+    toastHideTimer = setTimeout(() => { appToast.hidden = true; }, 260);
+  }, 2400);
+}
+
+// ================ Saved cities (local only) ================
+function cityId(loc) {
+  const lat = Number(loc && loc.latitude);
+  const lon = Number(loc && loc.longitude);
+  if (Number.isFinite(lat) && Number.isFinite(lon)) {
+    return `${lat.toFixed(3)},${lon.toFixed(3)}`;
+  }
+  return String((loc && loc.name) || "").trim().toLowerCase();
+}
+
+function loadSavedCities() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(SAVED_CITIES_KEY) || "[]");
+    if (!Array.isArray(raw)) return [];
+    return raw
+      .filter((c) => c && c.id && Number.isFinite(Number(c.latitude)) && Number.isFinite(Number(c.longitude)))
+      .slice(0, 12)
+      .map((c) => ({
+        id: String(c.id),
+        name: String(c.name || ""),
+        country: String(c.country || ""),
+        latitude: Number(c.latitude),
+        longitude: Number(c.longitude),
+        query: String(c.query || `${Number(c.latitude)},${Number(c.longitude)}`),
+      }));
+  } catch (err) {
+    return [];
+  }
+}
+
+function persistSavedCities() {
+  try {
+    localStorage.setItem(SAVED_CITIES_KEY, JSON.stringify(savedCities));
+  } catch (err) {}
+}
+
+function loadSavedSummaries() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(SAVED_SUMMARIES_KEY) || "{}");
+    return raw && typeof raw === "object" ? raw : {};
+  } catch (err) {
+    return {};
+  }
+}
+
+function persistSavedSummaries() {
+  try {
+    localStorage.setItem(SAVED_SUMMARIES_KEY, JSON.stringify(savedSummaries));
+  } catch (err) {}
+}
+
+function savedCityById(id) {
+  return savedCities.find((city) => city.id === id) || null;
+}
+
+function currentSavedCityIndex() {
+  if (!weatherData || weatherData.error) return -1;
+  const id = cityId(weatherData.location);
+  return savedCities.findIndex((city) => city.id === id);
+}
+
+function updateSaveCityButton() {
+  if (!saveCityBtn) return;
+  const saved = currentSavedCityIndex() >= 0;
+  saveCityBtn.classList.toggle("is-on", saved);
+  saveCityBtn.setAttribute("aria-pressed", saved ? "true" : "false");
+  const icon = saveCityBtn.querySelector("i");
+  if (icon) icon.className = saved ? "fa-solid fa-star" : "fa-regular fa-star";
+  const label = saveCityBtn.querySelector("[data-i18n]");
+  if (label) label.textContent = saved ? t("saveCity") : t("saveCity");
+}
+
+function applySavedCitySummaries() {
+  if (!savedCitiesList) return;
+  savedCities.forEach((city) => {
+    const wrap = savedCitiesList.querySelector(`[data-city-id="${CSS.escape(city.id)}"]`);
+    if (!wrap) return;
+    const summary = savedSummaries[city.id];
+    const tempEl = wrap.querySelector(".saved-city__temp");
+    const condEl = wrap.querySelector(".saved-city__cond");
+    const iconEl = wrap.querySelector(".saved-city__icon");
+    if (summary && Number.isFinite(Number(summary.temp))) {
+      if (tempEl) tempEl.textContent = `${Math.round(Number(summary.temp))}°`;
+      if (condEl) condEl.textContent = wmoText(Number(summary.code), currentLang);
+      if (iconEl) {
+        iconEl.src = wmoIcon(Number(summary.code), summary.isDay !== false);
+        iconEl.alt = wmoText(Number(summary.code), currentLang);
+        iconEl.hidden = false;
+      }
+    } else {
+      if (tempEl) tempEl.textContent = "—";
+      if (condEl) condEl.textContent = "";
+      if (iconEl) iconEl.hidden = true;
+    }
+  });
+}
+
+function renderSavedCities() {
+  if (!savedCitiesSection || !savedCitiesList) return;
+  if (savedCitiesCount) savedCitiesCount.textContent = String(savedCities.length);
+  if (!savedCities.length) {
+    savedCitiesList.innerHTML = `<p class="saved-cities__empty mb-0">${escapeHTML(t("noSavedCities"))}</p>`;
+    return;
+  }
+  const activeId = currentSavedCityIndex() >= 0 ? savedCities[currentSavedCityIndex()].id : "";
+  savedCitiesList.innerHTML = savedCities
+    .map((city) => {
+      const summary = savedSummaries[city.id];
+      const hasSummary = summary && Number.isFinite(Number(summary.temp));
+      return `
+        <div class="saved-city-wrap" data-city-id="${escapeHTML(city.id)}">
+          <button type="button" class="saved-city${city.id === activeId ? " is-active" : ""}" data-action="switch" data-city="${escapeHTML(city.id)}" title="${escapeHTML(city.name)}">
+            <span class="saved-city__name">${escapeHTML(city.name)}</span>
+            <span class="saved-city__meta">
+              <span class="saved-city__temp">${hasSummary ? Math.round(Number(summary.temp)) + "°" : "—"}</span>
+              <img class="saved-city__icon" src="${hasSummary ? escapeHTML(wmoIcon(Number(summary.code), summary.isDay !== false)) : "imgs/weather-mark.svg"}" alt="${hasSummary ? escapeHTML(wmoText(Number(summary.code), currentLang)) : ""}" ${hasSummary ? "" : "hidden"} />
+            </span>
+            <span class="saved-city__cond">${hasSummary ? escapeHTML(wmoText(Number(summary.code), currentLang)) : "&nbsp;"}</span>
+          </button>
+          <button type="button" class="saved-city__remove" data-action="remove" data-city="${escapeHTML(city.id)}" aria-label="Remove ${escapeHTML(city.name)}">
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+          </button>
+        </div>`;
+    })
+    .join("");
+}
+
+async function fetchSavedSummary(city) {
+  const params = new URLSearchParams({
+    latitude: String(city.latitude),
+    longitude: String(city.longitude),
+    current: "temperature_2m,weather_code,is_day",
+    timezone: "auto",
+    forecast_days: "1",
+  });
+  const response = await fetch(`${FORECAST_ENDPOINT}?${params.toString()}`);
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const raw = await response.json();
+  const current = raw && raw.current;
+  if (!current || current.temperature_2m == null) throw new Error("no-current");
+  return {
+    temp: Number(current.temperature_2m),
+    code: Number(current.weather_code),
+    isDay: current.is_day !== 0,
+    at: Date.now(),
+  };
+}
+
+async function hydrateSavedSummaries() {
+  const now = Date.now();
+  const stale = savedCities.filter((city) => {
+    const cached = savedSummaries[city.id];
+    return !cached || !Number.isFinite(Number(cached.temp)) || now - Number(cached.at || 0) > 30 * 60 * 1000;
+  });
+  if (!stale.length) return;
+  if (navigator.onLine === false) return;
+
+  const results = await Promise.allSettled(stale.slice(0, 12).map((city) => fetchSavedSummary(city)));
+  results.forEach((result, i) => {
+    if (result.status !== "fulfilled") return;
+    savedSummaries[stale[i].id] = result.value;
+  });
+  persistSavedSummaries();
+  applySavedCitySummaries();
+}
+
+function toggleSaveCurrentCity() {
+  if (!weatherData || weatherData.error) return;
+  const loc = weatherData.location;
+  const id = cityId(loc);
+  const index = savedCities.findIndex((city) => city.id === id);
+  if (index >= 0) {
+    savedCities.splice(index, 1);
+    delete savedSummaries[id];
+    persistSavedSummaries();
+    showToast(t("saveCityRemoved"));
+  } else {
+    savedCities.push({
+      id,
+      name: String(loc.name || ""),
+      country: String(loc.country || ""),
+      latitude: Number(loc.latitude),
+      longitude: Number(loc.longitude),
+      query: `${Number(loc.latitude)},${Number(loc.longitude)}`,
+    });
+    if (savedCities.length > 12) savedCities = savedCities.slice(-12);
+    showToast(t("saveCityAdded"));
+    hydrateSavedSummaries();
+  }
+  persistSavedCities();
+  renderSavedCities();
+  applySavedCitySummaries();
+  updateSaveCityButton();
+}
+
+function switchToSavedCity(id) {
+  const city = savedCityById(id);
+  if (!city) return;
+  pendingCityLabel = { query: city.query, name: city.name, country: city.country };
+  startApp(city.query, true);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function removeSavedCityById(id) {
+  const index = savedCities.findIndex((city) => city.id === id);
+  if (index < 0) return;
+  savedCities.splice(index, 1);
+  delete savedSummaries[id];
+  persistSavedCities();
+  persistSavedSummaries();
+  renderSavedCities();
+  applySavedCitySummaries();
+  updateSaveCityButton();
+  showToast(t("saveCityRemoved"));
+}
+
+// ================ Share ================
+function buildShareText() {
+  if (!weatherData || weatherData.error) return "";
+  const { location, current, forecast } = weatherData;
+  const today = forecast?.forecastday?.[0]?.day;
+  const name = location?.name || t("yourLocation");
+  const condition = (current && current.condition && current.condition.text) || "";
+  const temp = current && current.temp_c != null ? Math.round(Number(current.temp_c)) : "—";
+  const high = today && today.maxtemp_c != null ? Math.round(Number(today.maxtemp_c)) : "—";
+  const low = today && today.mintemp_c != null ? Math.round(Number(today.mintemp_c)) : "—";
+  return (
+    t("shareSummary", { city: name, temp, cond: condition, high, low }) + "\n" + SITE_URL
+  );
+}
+
+async function shareWeather() {
+  const text = buildShareText();
+  if (!text) return;
+  const title = t("pageTitle");
+  // The app exposes a native share sheet; the website uses the Web Share API.
+  try {
+    const bridge = window.WeatherBridge;
+    if (bridge && typeof bridge.shareText === "function") {
+      bridge.shareText(title, text);
+      return;
+    }
+  } catch (err) {}
+  try {
+    if (navigator.share) {
+      await navigator.share({ title, text });
+      return;
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      copyTextFallback(text);
+    }
+    showToast(t("shareCopied"));
+  } catch (err) {
+    if (err && err.name === "AbortError") return;
+    try {
+      copyTextFallback(text);
+      showToast(t("shareCopied"));
+    } catch (e) {
+      showToast(t("shareFailed"));
+    }
+  }
+}
+
+// ================ Smart tips ================
+function renderTips() {
+  if (!tipsList) return;
+  if (!weatherData || weatherData.error || !weatherData.forecast?.forecastday?.length) {
+    tipsList.innerHTML = "";
+    return;
+  }
+  const { location, current } = weatherData;
+  const day = weatherData.forecast.forecastday[0].day;
+  const temp = Number(current.temp_c);
+  const feels = Number(current.feels_like);
+  const rain = Math.round(Number(day.chance_of_rain) || 0);
+  const uv = Number(day.uv_index);
+  const wind = Number(current.wind_kph);
+  const humidity = Number(current.humidity);
+  const tips = [];
+
+  if (rain >= 40) {
+    tips.push({ tone: "rain", icon: "fa-umbrella", title: t("tipUmbrellaTitle"), text: t("tipUmbrellaText", { rain }) });
+  }
+  if (Number.isFinite(feels) && feels >= 34) {
+    tips.push({ tone: "warm", icon: "fa-temperature-high", title: t("tipHeatTitle"), text: t("tipHeatText", { temp: Math.round(feels) }) });
+  }
+  if (Number.isFinite(uv) && uv >= 6) {
+    tips.push({ tone: "warm", icon: "fa-sun", title: t("tipUvTitle"), text: t("tipUvText", { uv: Math.round(uv) }) });
+  }
+  if (Number.isFinite(temp) && temp <= 10) {
+    tips.push({ tone: "wind", icon: "fa-snowflake", title: t("tipColdTitle"), text: t("tipColdText", { temp: Math.round(temp) }) });
+  }
+  if (Number.isFinite(wind) && wind >= 35) {
+    tips.push({ tone: "wind", icon: "fa-wind", title: t("tipWindTitle"), text: t("tipWindText", { wind: Math.round(wind) }) });
+  }
+  if (Number.isFinite(humidity) && humidity >= 80) {
+    tips.push({ tone: "rain", icon: "fa-droplet", title: t("tipHumidityTitle"), text: t("tipHumidityText", { humidity: Math.round(humidity) }) });
+  }
+  if (temp >= 16 && temp <= 30 && rain < 40 && wind < 30) {
+    tips.push({ tone: "good", icon: "fa-person-walking", title: t("tipWalkTitle"), text: t("tipWalkText", { temp: Math.round(temp) }) });
+  }
+  if (!tips.length) {
+    tips.push({ tone: "good", icon: "fa-cloud-sun", title: t("tipClearTitle"), text: t("tipClearText") });
+  }
+
+  tipsList.innerHTML = tips
+    .slice(0, 4)
+    .map(
+      (tip) => `
+      <div class="tip-item" data-tone="${tip.tone}">
+        <span class="tip-item__icon"><i class="fa-solid ${tip.icon}" aria-hidden="true"></i></span>
+        <span class="tip-item__body">
+          <span class="tip-item__title">${escapeHTML(tip.title)}</span>
+          <span class="tip-item__text">${escapeHTML(tip.text)}</span>
+        </span>
+      </div>`,
+    )
+    .join("");
+  if (tipsLocation) tipsLocation.textContent = location?.name || "—";
+}
+
+// ================ Air quality ================
+let airRequestId = 0;
+
+function aqiCategory(value) {
+  const aqi = Number(value);
+  if (!Number.isFinite(aqi)) return null;
+  if (aqi <= 50) return { level: "good", label: t("aqiGood"), advice: t("aqiAdviceGood") };
+  if (aqi <= 100) return { level: "moderate", label: t("aqiModerate"), advice: t("aqiAdviceModerate") };
+  if (aqi <= 150) return { level: "sensitive", label: t("aqiSensitive"), advice: t("aqiAdviceSensitive") };
+  if (aqi <= 200) return { level: "unhealthy", label: t("aqiUnhealthy"), advice: t("aqiAdviceUnhealthy") };
+  if (aqi <= 300) return { level: "very", label: t("aqiVery"), advice: t("aqiAdviceVery") };
+  return { level: "hazard", label: t("aqiHazard"), advice: t("aqiAdviceHazard") };
+}
+
+function renderAirQuality(data) {
+  lastAirQuality = data;
+  const has = data && Number.isFinite(Number(data.aqi));
+  if (aqiValue) aqiValue.textContent = has ? String(Math.round(Number(data.aqi))) : "—";
+  if (aqiLabel) {
+    if (has) {
+      const cat = aqiCategory(data.aqi);
+      aqiLabel.textContent = cat.label;
+      aqiLabel.dataset.level = cat.level;
+    } else {
+      aqiLabel.textContent = "—";
+      aqiLabel.dataset.level = "";
+    }
+  }
+  if (aqiAdvice) aqiAdvice.textContent = has ? aqiCategory(data.aqi).advice : t("airUnavailable");
+  if (aqiPm25) aqiPm25.textContent = has && data.pm25 != null && Number.isFinite(Number(data.pm25)) ? `${Math.round(Number(data.pm25))} µg/m³` : "—";
+  if (aqiPm10) aqiPm10.textContent = has && data.pm10 != null && Number.isFinite(Number(data.pm10)) ? `${Math.round(Number(data.pm10))} µg/m³` : "—";
+  if (airQualityUpdated) {
+    airQualityUpdated.textContent = has && data.time ? t("airUpdated", { time: fmtClock(data.time) }) : "—";
+  }
+}
+
+async function loadAirQuality() {
+  if (!weatherData || weatherData.error) return;
+  const { latitude, longitude } = weatherData.location;
+  if (!Number.isFinite(Number(latitude)) || !Number.isFinite(Number(longitude))) return;
+  const requestId = ++airRequestId;
+  if (aqiAdvice && !lastAirQuality) aqiAdvice.textContent = t("airLoading");
+  try {
+    const params = new URLSearchParams({
+      latitude: String(latitude),
+      longitude: String(longitude),
+      current: "us_aqi,pm2_5,pm10",
+      timezone: "auto",
+    });
+    const response = await fetch(`${AIR_ENDPOINT}?${params.toString()}`);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const raw = await response.json();
+    if (requestId !== airRequestId) return;
+    const current = (raw && raw.current) || {};
+    renderAirQuality({
+      aqi: current.us_aqi,
+      pm25: current.pm2_5,
+      pm10: current.pm10,
+      time: current.time,
+    });
+  } catch (err) {
+    if (requestId !== airRequestId) return;
+    renderAirQuality(null);
+  }
+}
+
+// ================ Sun & moon ================
+const MOON_KEYS = [
+  "moonNew", "moonWaxingCrescent", "moonFirstQuarter", "moonWaxingGibbous",
+  "moonFull", "moonWaningGibbous", "moonLastQuarter", "moonWaningCrescent",
+];
+
+function parseLocalDateTime(value) {
+  if (!value) return null;
+  const date = new Date(String(value).replace(" ", "T"));
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function clockFromDate(date) {
+  if (!date) return "—";
+  return new Intl.DateTimeFormat(dateLocale(), { hour: "numeric", minute: "2-digit" }).format(date);
+}
+
+function addMinutesToLocal(value, minutes) {
+  const date = parseLocalDateTime(value);
+  if (!date) return null;
+  return new Date(date.getTime() + minutes * 60000);
+}
+
+function moonPhaseFor(date) {
+  const synodic = 29.530588853;
+  const reference = Date.UTC(2000, 0, 6, 18, 14);
+  const diffDays = (date.getTime() - reference) / 86400000;
+  let fraction = ((diffDays / synodic) % 1 + 1) % 1;
+  const index = Math.round(fraction * 8) % 8;
+  const illumination = Math.round(((1 - Math.cos(2 * Math.PI * fraction)) / 2) * 100);
+  return { name: t(MOON_KEYS[index]), illumination };
+}
+
+function renderDetailItems(container, items) {
+  if (!container) return;
+  container.innerHTML = items
+    .map(
+      (item) => `
+      <div class="detail-item">
+        <span class="detail-item__icon">${
+          item.svg || `<i class="fa-solid ${item.icon}" aria-hidden="true"></i>`
+        }</span>
+        <span class="detail-item__copy">
+          <span class="detail-item__label">${escapeHTML(item.label)}</span>
+          <span class="detail-item__value">${escapeHTML(item.value)}</span>
+        </span>
+      </div>`,
+    )
+    .join("");
+}
+
+function renderSunMoon() {
+  if (!sunMoonGrid) return;
+  if (!weatherData || weatherData.error || !weatherData.forecast?.forecastday?.length) {
+    sunMoonGrid.innerHTML = "";
+    return;
+  }
+  const days = weatherData.forecast.forecastday.slice(0, MAX_FORECAST_DAYS);
+  const index = clampSelectedIndex(days);
+  const day = days[index]?.day;
+  if (!day) return;
+
+  const rise = parseLocalDateTime(day.sunrise);
+  const set = parseLocalDateTime(day.sunset);
+  const lengthMinutes = rise && set ? Math.max(0, Math.round((set.getTime() - rise.getTime()) / 60000)) : null;
+  const lengthText =
+    lengthMinutes == null
+      ? "—"
+      : currentLang === "ar"
+        ? `${Math.floor(lengthMinutes / 60)} س ${lengthMinutes % 60} د`
+        : `${Math.floor(lengthMinutes / 60)}h ${lengthMinutes % 60}m`;
+  const goldenStart = rise;
+  const goldenEnd = addMinutesToLocal(day.sunrise, 60);
+  const goldenText =
+    goldenStart && goldenEnd ? `${clockFromDate(goldenStart)} – ${clockFromDate(goldenEnd)}` : "—";
+  const moon = moonPhaseFor(parseApiDate(days[index].date));
+
+  const items = [
+    { svg: SUNRISE_SVG, label: t("sunrise"), value: fmtClock(day.sunrise) },
+    { svg: SUNSET_SVG, label: t("sunset"), value: fmtClock(day.sunset) },
+    { icon: "fa-hourglass-half", label: t("dayLength"), value: lengthText },
+    { icon: "fa-camera-retro", label: t("goldenHour"), value: goldenText },
+    { icon: "fa-moon", label: t("moonPhase"), value: moon.name },
+    { icon: "fa-circle-half-stroke", label: t("moonIllumination"), value: `${moon.illumination}%` },
+  ];
+  renderDetailItems(sunMoonGrid, items);
+  if (sunMoonDate) sunMoonDate.textContent = shortDate(parseApiDate(days[index].date));
+}
+
+// ================ Personal alert rules ================
+function loadAlertRules() {
+  const defaults = { enabled: true, heat: 38, rain: 60, wind: 35 };
+  try {
+    const raw = JSON.parse(localStorage.getItem(ALERT_RULES_KEY) || "{}");
+    return {
+      enabled: raw.enabled !== false,
+      heat: clampNumber(raw.heat, 20, 60, defaults.heat),
+      rain: clampNumber(raw.rain, 10, 100, defaults.rain),
+      wind: clampNumber(raw.wind, 10, 150, defaults.wind),
+    };
+  } catch (err) {
+    return defaults;
+  }
+}
+
+function persistAlertRules() {
+  try {
+    localStorage.setItem(ALERT_RULES_KEY, JSON.stringify(alertRules));
+  } catch (err) {}
+}
+
+function sendAlertRulesToApp() {
+  try {
+    const bridge = window.WeatherBridge;
+    if (bridge && typeof bridge.setAlertRules === "function") {
+      bridge.setAlertRules(JSON.stringify(alertRules));
+    }
+  } catch (err) {}
+}
+
+function bindAlertSettings() {
+  if (alertRulesEnabled) alertRulesEnabled.checked = !!alertRules.enabled;
+  if (alertHeatInput) alertHeatInput.value = String(alertRules.heat);
+  if (alertRainInput) alertRainInput.value = String(alertRules.rain);
+  if (alertWindInput) alertWindInput.value = String(alertRules.wind);
+
+  const save = () => {
+    alertRules = {
+      enabled: !!(alertRulesEnabled && alertRulesEnabled.checked),
+      heat: clampNumber(alertHeatInput && alertHeatInput.value, 20, 60, 38),
+      rain: clampNumber(alertRainInput && alertRainInput.value, 10, 100, 60),
+      wind: clampNumber(alertWindInput && alertWindInput.value, 10, 150, 35),
+    };
+    persistAlertRules();
+    sendAlertRulesToApp();
+    evaluateAlertRules();
+    showToast(t("alertSaved"));
+  };
+
+  if (alertRulesEnabled) alertRulesEnabled.addEventListener("change", save);
+  [alertHeatInput, alertRainInput, alertWindInput].forEach((input) => {
+    if (input) input.addEventListener("change", save);
+  });
+}
+
+let alertsDismissed = false;
+
+function hideWeatherAlerts() {
+  if (!weatherAlertBanner) return;
+  weatherAlertBanner.hidden = true;
+  if (weatherAlertMessages) weatherAlertMessages.innerHTML = "";
+}
+
+function evaluateAlertRules() {
+  if (!weatherAlertBanner) return;
+  const messages = [];
+  if (alertRules.enabled && !alertsDismissed && weatherData && !weatherData.error) {
+    const current = weatherData.current;
+    const today = weatherData.forecast?.forecastday?.[0]?.day;
+    const temp = Number(current?.temp_c);
+    const rain = Number(today?.chance_of_rain);
+    const wind = Number(current?.wind_kph);
+
+    if (Number.isFinite(temp) && temp >= alertRules.heat) {
+      messages.push(t("alertHeatMsg", { temp: Math.round(temp), limit: Math.round(alertRules.heat) }));
+    }
+    if (Number.isFinite(rain) && rain >= alertRules.rain) {
+      messages.push(t("alertRainMsg", { rain: Math.round(rain), limit: Math.round(alertRules.rain) }));
+    }
+    if (Number.isFinite(wind) && wind >= alertRules.wind) {
+      messages.push(t("alertWindMsg", { wind: Math.round(wind), limit: Math.round(alertRules.wind) }));
+    }
+  }
+  if (!messages.length) {
+    hideWeatherAlerts();
+    return;
+  }
+  weatherAlertMessages.innerHTML = messages.map((m) => `<p>${escapeHTML(m)}</p>`).join("");
+  weatherAlertBanner.hidden = false;
+}
+
+if (weatherAlertDismiss) {
+  weatherAlertDismiss.addEventListener("click", function () {
+    alertsDismissed = true;
+    hideWeatherAlerts();
+  });
+}
+
+// ================ Offline cache ================
+function saveWeatherCache(data, query) {
+  if (!data || data.error) return;
+  try {
+    localStorage.setItem(
+      WEATHER_CACHE_KEY,
+      JSON.stringify({ at: Date.now(), query: String(query || ""), data }),
+    );
+  } catch (err) {}
+}
+
+function loadWeatherCache(query) {
+  try {
+    const raw = JSON.parse(localStorage.getItem(WEATHER_CACHE_KEY) || "null");
+    if (!raw || !raw.data || !raw.at || !raw.data.current || raw.data.error) return null;
+    if (query && raw.query && String(raw.query).toLowerCase() !== String(query).toLowerCase()) {
+      return null;
+    }
+    return raw;
+  } catch (err) {}
+  return null;
+}
+
+function showOfflineBanner(at) {
+  if (!offlineBanner) return;
+  offlineBanner.hidden = false;
+  if (lastUpdatedText) {
+    const time = new Date(Number(at) || Date.now()).toLocaleString(dateLocale(), {
+      day: "numeric",
+      month: "short",
+      hour: "numeric",
+      minute: "2-digit",
+    });
+    lastUpdatedText.textContent = t("lastUpdated", { time });
+  }
+}
+
+function hideOfflineBanner() {
+  if (offlineBanner) offlineBanner.hidden = true;
+}
+
+// ================ Custom notification times (app only) ================
+function initNotificationTimes() {
+  const bridge = window.WeatherBridge;
+  const hasBridge = !!(bridge && typeof bridge.getNotificationTimes === "function");
+  if (notificationTimesGroup) notificationTimesGroup.hidden = !hasBridge;
+  if (!hasBridge) return;
+
+  let times = ["07:00", "12:00", "18:00", "22:00"];
+  try {
+    const parsed = JSON.parse(bridge.getNotificationTimes() || "[]");
+    if (Array.isArray(parsed) && parsed.length) {
+      times = parsed.map((value) => String(value || "")).filter(Boolean);
+    }
+  } catch (err) {}
+  notifyTimeInputs.forEach((input, index) => {
+    input.value = times[index] || "";
+    input.addEventListener("change", saveNotificationTimes);
+  });
+}
+
+function saveNotificationTimes() {
+  const bridge = window.WeatherBridge;
+  if (!bridge || typeof bridge.setNotificationTimes !== "function") return;
+  const times = Array.from(notifyTimeInputs)
+    .map((input) => input.value)
+    .filter(Boolean)
+    .sort();
+  if (!times.length) return;
+  try {
+    bridge.setNotificationTimes(JSON.stringify(times));
+    showToast(t("notifyTimesSaved"));
+  } catch (err) {}
+}
+
+// ================ Day details sheet ================
+function hourCellMarkup(hour, isNow) {
+  const temp =
+    hour.temp == null || !Number.isFinite(Number(hour.temp))
+      ? ""
+      : `${Math.round(Number(hour.temp))}°`;
+  const chance = Math.round(Number(hour.pop) || 0);
+  return `
+    <div class="hour-cell${isNow ? " is-now" : ""}">
+      <span class="hour-cell__time">${escapeHTML(isNow ? t("now") : hourLabel(hour.time))}</span>
+      <img
+        class="hour-cell__icon"
+        src="${escapeHTML(wmoIcon(hour.code, hour.is_day !== 0))}"
+        alt="${escapeHTML(wmoText(hour.code, currentLang))}"
+        loading="lazy"
+      />
+      <span class="hour-cell__temp">${escapeHTML(temp)}</span>
+      <span class="hour-cell__rain">
+        <span class="hour-cell__rain-bar"><span style="width:${chance}%"></span></span>
+        <span class="hour-cell__rain-text">${chance}%</span>
+      </span>
+    </div>`;
+}
+
+function dayDetailItems(dayData, isToday) {
+  const day = dayData.day;
+  const midday = middayHour(dayData.date);
+  const current = weatherData.current;
+  const humidity = isToday ? current.humidity : midday?.humidity;
+  const wind = isToday ? current.wind_kph : midday?.wind;
+  const uv = Number(day.uv_index);
+  return [
+    { svg: SUNRISE_SVG, label: t("sunrise"), value: fmtClock(day.sunrise) },
+    { svg: SUNSET_SVG, label: t("sunset"), value: fmtClock(day.sunset) },
+    { icon: "fa-sun", label: t("uvIndex"), value: Number.isFinite(uv) ? String(Math.round(uv)) : "—" },
+    {
+      icon: "fa-droplet",
+      label: t("humidityLabel"),
+      value: humidity == null || !Number.isFinite(Number(humidity)) ? "—" : `${Math.round(Number(humidity))}%`,
+    },
+    { icon: "fa-umbrella", label: t("rainChanceLabel"), value: `${Math.round(Number(day.chance_of_rain) || 0)}%` },
+    {
+      icon: "fa-wind",
+      label: t("windLabel"),
+      value: wind == null || !Number.isFinite(Number(wind)) ? "—" : `${Math.round(Number(wind))} ${t("windUnit")}`,
+    },
+  ];
+}
+
+function openDaySheet(index) {
+  if (!daySheet || !weatherData || weatherData.error) return;
+  const days = (weatherData.forecast?.forecastday || []).slice(0, MAX_FORECAST_DAYS);
+  const dayData = days[index];
+  if (!dayData) return;
+
+  const date = parseApiDate(dayData.date);
+  if (daySheetTitle) daySheetTitle.textContent = `${dayLabelFor(index, dayData.date)} · ${shortDate(date)}`;
+  if (daySheetSummary) {
+    const midday = middayHour(dayData.date);
+    const feels = midday?.feels;
+    daySheetSummary.innerHTML = `
+      <div class="day-sheet-summary__main">
+        <span class="day-sheet-summary__cond">
+          <img src="${escapeHTML(dayData.day.condition.icon)}" alt="${escapeHTML(dayData.day.condition.text)}" />
+          ${escapeHTML(dayData.day.condition.text)}
+        </span>
+        <span class="day-sheet-summary__temps">${Math.round(dayData.day.maxtemp_c)}° / ${Math.round(dayData.day.mintemp_c)}°</span>
+      </div>
+      <div class="day-sheet-summary__meta">
+        <span><i class="fa-solid fa-umbrella"></i> ${Math.round(Number(dayData.day.chance_of_rain) || 0)}% ${escapeHTML(t("rainChance"))}</span>
+        <span><i class="fa-solid fa-wind"></i> ${midday?.wind == null ? "—" : Math.round(Number(midday.wind)) + " " + escapeHTML(t("windUnit"))}</span>
+        ${feels == null || !Number.isFinite(Number(feels)) ? "" : `<span><i class="fa-solid fa-temperature-half"></i> ${escapeHTML(t("feelsLike", { temp: Math.round(Number(feels)) }))}</span>`}
+      </div>`;
+  }
+
+  if (daySheetHourly) {
+    const hours = hoursForDay(dayData.date, false);
+    daySheetHourly.innerHTML = hours.map((hour) => hourCellMarkup(hour, false)).join("");
+  }
+
+  renderDetailItems(daySheetDetails, dayDetailItems(dayData, index === 0));
+
+  daySheet.classList.add("is-open");
+  daySheet.setAttribute("aria-hidden", "false");
+  document.body.classList.add("day-sheet-open");
+}
+
+function closeDaySheet() {
+  if (!daySheet) return;
+  daySheet.classList.remove("is-open");
+  daySheet.setAttribute("aria-hidden", "true");
+  document.body.classList.remove("day-sheet-open");
 }
 
 function parseApiDate(dateString) {
@@ -933,6 +1927,8 @@ async function startApp(city, force = false) {
 
   currentQuery = query;
   selectedDayIndex = 0;
+  alertsDismissed = false;
+  hideWeatherAlerts();
   hideError();
   showLoading();
   try {
@@ -946,21 +1942,57 @@ async function startApp(city, force = false) {
         if (saved.name) weatherData.location.name = saved.name;
         if (saved.country) weatherData.location.country = saved.country;
       }
+      // A city picked from the saved list also uses coordinates; keep its label.
+      if (pendingCityLabel && query === pendingCityLabel.query) {
+        if (pendingCityLabel.name) weatherData.location.name = pendingCityLabel.name;
+        if (pendingCityLabel.country) weatherData.location.country = pendingCityLabel.country;
+      }
+      pendingCityLabel = null;
+
       rememberCityForApp(weatherData);
       applyWeatherTheme(weatherData);
       replayCardAnimations();
       todayWeather();
       forecastWeather();
       renderLocalTime();
+      saveWeatherCache(weatherData, query);
+      hideOfflineBanner();
+      hydrateSavedSummaries();
     } else {
-      showError(weatherData.error.message || t("errCity"));
+      // A failed request (no connection, server hiccup) still shows the last
+      // saved weather for this city with a clear "last updated" note.
+      const cached = loadWeatherCache(query);
+      if (cached) {
+        renderCachedWeather(cached, query);
+      } else {
+        showError(weatherData.error.message || t("errCity"));
+      }
     }
   } catch (err) {
     console.error("Network error:", err);
-    showError(t("errNetwork"));
+    const cached = loadWeatherCache(query);
+    if (cached) {
+      renderCachedWeather(cached, query);
+    } else {
+      showError(t("errNetwork"));
+    }
   } finally {
     hideLoading();
   }
+}
+
+// Shared offline path: paint the cached forecast and explain that it is old.
+function renderCachedWeather(cached, query) {
+  weatherData = cached.data;
+  applyWeatherTheme(weatherData);
+  todayWeather();
+  forecastWeather();
+  renderLocalTime();
+  renderSavedCities();
+  applySavedCitySummaries();
+  updateSaveCityButton();
+  showOfflineBanner(cached.at);
+  lastFetchedQuery = String(query).toLowerCase();
 }
 
 // ================ Selected-day helpers ================
@@ -1109,22 +2141,7 @@ function renderHourlyStrip(dayData, isToday) {
   hourlyStrip.innerHTML = hours
     .map((hour) => {
       const hourNum = Number(String(hour.time).slice(11, 13));
-      const isNow = hourNum === nowHour;
-      const temp =
-        hour.temp == null || !Number.isFinite(Number(hour.temp))
-          ? ""
-          : `${Math.round(Number(hour.temp))}°`;
-      return `
-        <div class="hour-cell${isNow ? " is-now" : ""}">
-          <span class="hour-cell__time">${escapeHTML(isNow ? t("now") : hourLabel(hour.time))}</span>
-          <img
-            class="hour-cell__icon"
-            src="${escapeHTML(wmoIcon(hour.code, hour.is_day !== 0))}"
-            alt="${escapeHTML(wmoText(hour.code, currentLang))}"
-            loading="lazy"
-          />
-          <span class="hour-cell__temp">${escapeHTML(temp)}</span>
-        </div>`;
+      return hourCellMarkup(hour, hourNum === nowHour);
     })
     .join("");
 }
@@ -1157,6 +2174,14 @@ function forecastWeather() {
   if (expectedText) expectedText.textContent = expectedSummary(days);
   renderWeekList(days);
   renderDetails(days);
+  renderTips();
+  renderSunMoon();
+  loadAirQuality();
+
+  if (saveCityBtn) updateSaveCityButton();
+  renderSavedCities();
+  applySavedCitySummaries();
+  evaluateAlertRules();
 }
 
 // One short sentence summarising the week ahead (the EXPECTED box).
@@ -1256,60 +2281,7 @@ const SUNSET_SVG = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" 
 function renderDetails(days) {
   if (!detailsGrid || !days.length) return;
   const index = clampSelectedIndex(days);
-  const day = days[index].day;
-  const isToday = index === 0;
-  const midday = middayHour(days[index].date);
-  const { current } = weatherData;
-
-  const humidity = isToday ? current.humidity : midday?.humidity;
-  const wind = isToday ? current.wind_kph : midday?.wind;
-  const uv = Number(day.uv_index);
-
-  const items = [
-    { svg: SUNRISE_SVG, label: t("sunrise"), value: fmtClock(day.sunrise) },
-    { svg: SUNSET_SVG, label: t("sunset"), value: fmtClock(day.sunset) },
-    {
-      icon: "fa-sun",
-      label: t("uvIndex"),
-      value: Number.isFinite(uv) ? String(Math.round(uv)) : "—",
-    },
-    {
-      icon: "fa-droplet",
-      label: t("humidityLabel"),
-      value:
-        humidity == null || !Number.isFinite(Number(humidity))
-          ? "—"
-          : `${Math.round(Number(humidity))}%`,
-    },
-    {
-      icon: "fa-umbrella",
-      label: t("rainChanceLabel"),
-      value: `${Math.round(Number(day.chance_of_rain) || 0)}%`,
-    },
-    {
-      icon: "fa-wind",
-      label: t("windLabel"),
-      value:
-        wind == null || !Number.isFinite(Number(wind))
-          ? "—"
-          : `${Math.round(Number(wind))} ${t("windUnit")}`,
-    },
-  ];
-
-  detailsGrid.innerHTML = items
-    .map(
-      (item) => `
-      <div class="detail-item">
-        <span class="detail-item__icon">${
-          item.svg || `<i class="fa-solid ${item.icon}" aria-hidden="true"></i>`
-        }</span>
-        <span class="detail-item__copy">
-          <span class="detail-item__label">${escapeHTML(item.label)}</span>
-          <span class="detail-item__value">${escapeHTML(item.value)}</span>
-        </span>
-      </div>`,
-    )
-    .join("");
+  renderDetailItems(detailsGrid, dayDetailItems(days[index], index === 0));
 }
 
 // ================ Init & events ================
@@ -1330,9 +2302,8 @@ if (weekList) {
     todayWeather();
     renderWeekList(days.slice(0, MAX_FORECAST_DAYS));
     renderDetails(days.slice(0, MAX_FORECAST_DAYS));
-    if (todayCard && typeof todayCard.scrollIntoView === "function") {
-      todayCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    }
+    renderSunMoon();
+    openDaySheet(index);
   });
 }
 
@@ -1361,6 +2332,9 @@ function applyRuntimeTweaks() {
     appBellBtn.setAttribute("aria-hidden", isApp ? "false" : "true");
   }
   if (bottomNav) bottomNav.classList.toggle("bottom-nav--two", !isApp);
+  document.querySelectorAll(".settings-app-only").forEach((el) => {
+    el.hidden = !isApp;
+  });
 }
 
 function openSettings(open) {
@@ -1391,7 +2365,7 @@ if (settingsBtn) settingsBtn.addEventListener("click", () => openSettings(!setti
 if (settingsClose) settingsClose.addEventListener("click", () => openSettings(false));
 if (settingsBackdrop) settingsBackdrop.addEventListener("click", () => openSettings(false));
 if (navHomeBtn) navHomeBtn.addEventListener("click", () => { openSettings(false); window.scrollTo({ top: 0, behavior: "smooth" }); });
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") openSettings(false); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") { openSettings(false); closeDaySheet(); } });
 
 if (appBellBtn) {
   appBellBtn.addEventListener("click", function () {
@@ -1435,8 +2409,40 @@ if (languageSelect) {
     startApp(currentQuery || "Cairo", true);
   });
 }
+if (saveCityBtn) saveCityBtn.addEventListener("click", toggleSaveCurrentCity);
+if (shareWeatherBtn) shareWeatherBtn.addEventListener("click", shareWeather);
+
+if (savedCitiesList) {
+  savedCitiesList.addEventListener("click", function (event) {
+    const remove = event.target.closest('[data-action="remove"]');
+    if (remove) {
+      removeSavedCityById(remove.getAttribute("data-city"));
+      return;
+    }
+    const card = event.target.closest('[data-action="switch"]');
+    if (card) switchToSavedCity(card.getAttribute("data-city"));
+  });
+}
+
+if (daySheetClose) daySheetClose.addEventListener("click", closeDaySheet);
+if (daySheetBackdrop) daySheetBackdrop.addEventListener("click", closeDaySheet);
+
+if (offlineBanner) {
+  window.addEventListener("online", function () {
+    if (weatherData && !weatherData.error) hideOfflineBanner();
+  });
+}
+window.addEventListener("offline", function () {
+  if (weatherData && !weatherData.error) showOfflineBanner(Date.now());
+});
+
 applyRuntimeTweaks();
 updateBellUI();
+initNotificationTimes();
+bindAlertSettings();
+renderSavedCities();
+updateSaveCityButton();
+sendAlertRulesToApp();
 
 // In the app, resume the last city so startup needs only one forecast request.
 // The website has no bridge and keeps the original Cairo-first behaviour.

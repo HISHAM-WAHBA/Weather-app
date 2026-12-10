@@ -307,6 +307,29 @@ public class MainActivity extends Activity {
         Toast.makeText(this, R.string.notifications_enabled, Toast.LENGTH_SHORT).show();
     }
 
+    /** Native share sheet used by the page's Share button when running in the app. */
+    void shareFromWeb(String title, String text) {
+        try {
+            Intent send = new Intent(Intent.ACTION_SEND);
+            send.setType("text/plain");
+            send.putExtra(Intent.EXTRA_SUBJECT, title == null ? "" : title);
+            send.putExtra(Intent.EXTRA_TEXT, text == null ? "" : text);
+            startActivity(Intent.createChooser(send, title));
+        } catch (Throwable t) {
+            Log.e(TAG, "Could not open share sheet", t);
+            try {
+                android.content.ClipboardManager clipboard =
+                        (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                if (clipboard != null) {
+                    clipboard.setPrimaryClip(
+                            android.content.ClipData.newPlainText(getString(R.string.app_name), text));
+                    Toast.makeText(this, R.string.share_copied, Toast.LENGTH_SHORT).show();
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
     // ================= Update / navigation / fallback =================
 
     /** Looks for a newer signed APK published as a GitHub Release. */

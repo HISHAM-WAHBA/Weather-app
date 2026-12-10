@@ -64,9 +64,31 @@
             <span data-i18n="search">Search</span>
           </button>
         </form>
-        <p class="search-hint mb-0" data-i18n="searchHint">
-          Try “Cairo”, “London” or “Tokyo”
-        </p>
+        <div class="search-actions-row">
+          <p class="search-hint mb-0" data-i18n="searchHint">
+            Try “Cairo”, “London” or “Tokyo”
+          </p>
+          <div class="search-actions">
+            <button id="saveCityBtn" type="button" class="action-chip" aria-pressed="false">
+              <i class="fa-regular fa-star" aria-hidden="true"></i>
+              <span data-i18n="saveCity">Save city</span>
+            </button>
+            <button id="shareWeatherBtn" type="button" class="action-chip">
+              <i class="fa-solid fa-share-nodes" aria-hidden="true"></i>
+              <span data-i18n="share">Share</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="savedCitiesSection" class="saved-cities" aria-label="Saved cities">
+          <div class="saved-cities__head">
+            <span class="card-eyebrow mb-0" data-i18n="savedCities">SAVED CITIES</span>
+            <span id="savedCitiesCount" class="saved-cities__count">0</span>
+          </div>
+          <div id="savedCitiesList" class="saved-cities__list">
+            <p class="saved-cities__empty mb-0" data-i18n="noSavedCities">Save cities you follow to switch quickly.</p>
+          </div>
+        </div>
       </div>
 
       <div class="local-time-wrap container mx-auto fade-in" style="--fade-delay: 0.12s">
@@ -87,6 +109,21 @@
             </div>
           </div>
           <span id="localZone" class="local-time__zone" dir="ltr">—</span>
+        </div>
+      </div>
+
+      <div class="container mx-auto fade-in" style="--fade-delay: 0.14s">
+        <div id="offlineBanner" class="offline-banner" hidden>
+          <i class="fa-solid fa-wifi" aria-hidden="true"></i>
+          <span data-i18n="offlineMode">Offline mode — showing the last saved weather.</span>
+          <span id="lastUpdatedText" class="offline-banner__time"></span>
+        </div>
+        <div id="weatherAlertBanner" class="weather-alert-banner" hidden>
+          <span class="weather-alert-banner__icon"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
+          <div id="weatherAlertMessages" class="weather-alert-banner__body"></div>
+          <button type="button" id="weatherAlertDismiss" class="weather-alert-banner__close" aria-label="Dismiss">
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+          </button>
         </div>
       </div>
 
@@ -275,6 +312,70 @@
                 </div>
                 <div id="detailsGrid" class="details-grid"></div>
               </div>
+
+              <!-- Smart tips generated from the current weather -->
+              <div class="forecast-panel card-wrapper position-relative">
+                <div class="forecast-head d-flex justify-content-between align-items-center flex-wrap gap-2">
+                  <div>
+                    <span class="card-eyebrow"
+                      ><span class="live-dot"></span>
+                      <span data-i18n="tipsEyebrow">SMART TIPS</span></span
+                    >
+                    <h2 class="forecast-title mb-0" data-i18n="tipsTitle">Today's tips</h2>
+                  </div>
+                  <span class="forecast-location" id="tipsLocation">—</span>
+                </div>
+                <div id="tipsList" class="tips-list"></div>
+              </div>
+
+              <!-- Air quality (Open-Meteo Air Quality API) -->
+              <div class="forecast-panel card-wrapper position-relative">
+                <div class="forecast-head d-flex justify-content-between align-items-center flex-wrap gap-2">
+                  <div>
+                    <span class="card-eyebrow"
+                      ><span class="live-dot"></span>
+                      <span data-i18n="airEyebrow">AIR QUALITY</span></span
+                    >
+                    <h2 class="forecast-title mb-0" data-i18n="airTitle">Air you breathe</h2>
+                  </div>
+                  <span class="forecast-location" id="airQualityUpdated">—</span>
+                </div>
+                <div class="aqi-hero">
+                  <div class="aqi-hero__value">
+                    <span id="aqiValue">—</span>
+                    <span class="aqi-hero__unit">AQI</span>
+                  </div>
+                  <div class="aqi-hero__meta">
+                    <span id="aqiLabel" class="aqi-badge">—</span>
+                    <p id="aqiAdvice" class="aqi-advice mb-0" data-i18n="airLoading">Checking the air quality near you…</p>
+                  </div>
+                </div>
+                <div class="aqi-chips">
+                  <div class="aqi-chip">
+                    <span class="aqi-chip__label">PM2.5</span>
+                    <strong id="aqiPm25" class="aqi-chip__value" dir="ltr">—</strong>
+                  </div>
+                  <div class="aqi-chip">
+                    <span class="aqi-chip__label">PM10</span>
+                    <strong id="aqiPm10" class="aqi-chip__value" dir="ltr">—</strong>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Sun & moon details -->
+              <div class="forecast-panel card-wrapper position-relative">
+                <div class="forecast-head d-flex justify-content-between align-items-center flex-wrap gap-2">
+                  <div>
+                    <span class="card-eyebrow"
+                      ><span class="live-dot"></span>
+                      <span data-i18n="sunMoonEyebrow">SUN &amp; MOON</span></span
+                    >
+                    <h2 class="forecast-title mb-0" data-i18n="sunMoonTitle">Daylight details</h2>
+                  </div>
+                  <span class="forecast-location" id="sunMoonDate">—</span>
+                </div>
+                <div id="sunMoonGrid" class="details-grid sun-moon-grid"></div>
+              </div>
             </div>
             <!-- *>>>>>>>>>>>>>>>>>>>>>>Forecast panel<<<<<<<<<<<<<<<<<<<<<< -->
           </div>
@@ -296,6 +397,26 @@
         <span data-i18n="navSettings">Settings</span>
       </button>
     </nav>
+
+    <div id="daySheet" class="settings-sheet" aria-hidden="true">
+      <div class="settings-sheet__backdrop" id="daySheetBackdrop"></div>
+      <div class="settings-sheet__panel" role="dialog" aria-modal="true" aria-labelledby="daySheetTitle">
+        <div class="settings-sheet__handle"></div>
+        <div class="settings-sheet__head">
+          <div>
+            <p class="card-eyebrow mb-1" data-i18n="dayDetailsEyebrow">DAY DETAILS</p>
+            <h2 id="daySheetTitle" class="settings-sheet__title">—</h2>
+          </div>
+          <button type="button" class="settings-close" id="daySheetClose" aria-label="Close">
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+          </button>
+        </div>
+        <div id="daySheetSummary" class="day-sheet-summary"></div>
+        <p class="settings-group__label" data-i18n="hourlyRain">Hour by hour</p>
+        <div id="daySheetHourly" class="hourly-strip day-sheet-hourly" aria-label="Hourly details"></div>
+        <div id="daySheetDetails" class="details-grid"></div>
+      </div>
+    </div>
 
     <div id="settingsSheet" class="settings-sheet" aria-hidden="true">
       <div class="settings-sheet__backdrop" id="settingsBackdrop"></div>
@@ -332,6 +453,65 @@
             </span>
             <i class="fa-solid fa-chevron-left settings-row__chevron" aria-hidden="true"></i>
           </a>
+        </div>
+
+        <div class="settings-group">
+          <p class="settings-group__label" data-i18n="alertRules">Weather alerts</p>
+          <div class="settings-row">
+            <span class="settings-row__icon"><i class="fa-solid fa-bell" aria-hidden="true"></i></span>
+            <span class="settings-row__body">
+              <span class="settings-row__title" data-i18n="alertRulesEnable">Personal alerts</span>
+              <span class="settings-row__sub" data-i18n="alertRulesHint">Warn me when the weather passes my limits.</span>
+            </span>
+            <label class="switch">
+              <input type="checkbox" id="alertRulesEnabled" />
+              <span class="switch__track" aria-hidden="true"></span>
+            </label>
+          </div>
+          <label class="settings-row settings-row--field">
+            <span class="settings-row__icon"><i class="fa-solid fa-temperature-high" aria-hidden="true"></i></span>
+            <span class="settings-row__body">
+              <span class="settings-row__title" data-i18n="alertHeat">Heat alert above</span>
+              <span class="settings-row__sub" data-i18n="alertHeatSub">Notify me when it gets too hot.</span>
+            </span>
+            <span class="settings-field">
+              <input type="number" id="alertHeatInput" min="20" max="60" step="1" inputmode="numeric" />
+              <span>°C</span>
+            </span>
+          </label>
+          <label class="settings-row settings-row--field">
+            <span class="settings-row__icon"><i class="fa-solid fa-umbrella" aria-hidden="true"></i></span>
+            <span class="settings-row__body">
+              <span class="settings-row__title" data-i18n="alertRain">Rain alert above</span>
+              <span class="settings-row__sub" data-i18n="alertRainSub">Notify me when rain is likely.</span>
+            </span>
+            <span class="settings-field">
+              <input type="number" id="alertRainInput" min="10" max="100" step="5" inputmode="numeric" />
+              <span>%</span>
+            </span>
+          </label>
+          <label class="settings-row settings-row--field">
+            <span class="settings-row__icon"><i class="fa-solid fa-wind" aria-hidden="true"></i></span>
+            <span class="settings-row__body">
+              <span class="settings-row__title" data-i18n="alertWind">Wind alert above</span>
+              <span class="settings-row__sub" data-i18n="alertWindSub">Notify me about strong wind.</span>
+            </span>
+            <span class="settings-field">
+              <input type="number" id="alertWindInput" min="10" max="150" step="5" inputmode="numeric" />
+              <span data-i18n="windUnit">km/h</span>
+            </span>
+          </label>
+        </div>
+
+        <div class="settings-group settings-app-only" id="notificationTimesGroup" hidden>
+          <p class="settings-group__label" data-i18n="notifyTimes">Notification times</p>
+          <p class="settings-group__hint" data-i18n="notifyTimesHint">Choose when the app sends its daily weather updates.</p>
+          <div class="notify-times" id="notifyTimes">
+            <label class="notify-time"><span>1</span><input type="time" data-slot="0" /></label>
+            <label class="notify-time"><span>2</span><input type="time" data-slot="1" /></label>
+            <label class="notify-time"><span>3</span><input type="time" data-slot="2" /></label>
+            <label class="notify-time"><span>4</span><input type="time" data-slot="3" /></label>
+          </div>
         </div>
 
         <div class="settings-group">
@@ -408,6 +588,8 @@
     </div>
 
     <!-- Footer replaced by bottom nav + settings sheet -->
+
+    <div id="appToast" class="app-toast" role="status" aria-live="polite" hidden></div>
 
     <!-- ?========|> Boostrap Js file -->
     <script src="js/bootstrap.bundle.min.js"></script>

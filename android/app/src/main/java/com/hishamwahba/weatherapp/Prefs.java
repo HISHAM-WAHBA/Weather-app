@@ -16,6 +16,10 @@ final class Prefs {
     static final String KEY_LON = "last_lon";
     static final String KEY_LANG = "last_lang";
     static final String KEY_NOTIFICATIONS = "notifications_enabled";
+    static final String KEY_TIMES = "notification_times";
+    static final String KEY_ALERTS = "alert_rules";
+    static final String KEY_WIDGET = "widget_cache";
+    static final String DEFAULT_TIMES = "[\"07:00\",\"12:00\",\"18:00\",\"22:00\"]";
 
     private Prefs() {
     }
@@ -31,6 +35,35 @@ final class Prefs {
 
     static void setNotificationsEnabled(Context context, boolean enabled) {
         get(context).edit().putBoolean(KEY_NOTIFICATIONS, enabled).apply();
+    }
+
+    /** JSON array of "HH:mm" strings chosen by the user (defaults to four slots). */
+    static String notificationTimes(Context context) {
+        return get(context).getString(KEY_TIMES, DEFAULT_TIMES);
+    }
+
+    static void setNotificationTimes(Context context, String value) {
+        get(context).edit()
+                .putString(KEY_TIMES, value == null || value.trim().isEmpty() ? DEFAULT_TIMES : value)
+                .apply();
+    }
+
+    /** JSON object with personal alert thresholds: enabled, heat, rain, wind. */
+    static String alertRules(Context context) {
+        return get(context).getString(KEY_ALERTS, "");
+    }
+
+    static void setAlertRules(Context context, String value) {
+        get(context).edit().putString(KEY_ALERTS, value == null ? "" : value).apply();
+    }
+
+    /** Last weather snapshot rendered by the home-screen widget (JSON). */
+    static String widgetCache(Context context) {
+        return get(context).getString(KEY_WIDGET, "");
+    }
+
+    static void setWidgetCache(Context context, String value) {
+        get(context).edit().putString(KEY_WIDGET, value == null ? "" : value).apply();
     }
 
     static void saveCity(Context context, String name, String country,

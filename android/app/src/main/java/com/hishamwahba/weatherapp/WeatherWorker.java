@@ -18,8 +18,10 @@ import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 
-/** Fetches the last city's weather and posts one of the four daily notifications. */
+/** Fetches the last city's weather and posts one of the daily notifications. */
 final class WeatherWorker {
     private static final String TAG = "WeatherApp";
     private static final String CHANNEL_ID = "weather_daily";
@@ -27,14 +29,15 @@ final class WeatherWorker {
     private WeatherWorker() {
     }
 
-    static void refreshAndNotify(Context context, int hour) {
+    static void refreshAndNotify(Context context, int hour, int minute) {
         try {
             if (!Prefs.notificationsEnabled(context) || !Prefs.hasCity(context)) return;
 
             String url = "https://api.open-meteo.com/v1/forecast?latitude="
                     + Prefs.latitude(context) + "&longitude=" + Prefs.longitude(context)
-                    + "&current=temperature_2m,weather_code,is_day"
-                    + "&daily=temperature_2m_max,temperature_2m_min"
+                    + "&current=temperature_2m,weather_code,is_day,wind_speed_10m"
+                    + "&daily=temperature_2m_max,temperature_2m_min,"
+                    + "precipitation_probability_max,wind_speed_10m_max"
                     + "&timezone=auto&forecast_days=1";
             JSONObject json = new JSONObject(fetch(url));
             JSONObject current = json.optJSONObject("current");
@@ -43,6 +46,7 @@ final class WeatherWorker {
             double temp = current.optDouble("temperature_2m", Double.NaN);
             int code = current.optInt("weather_code", -1);
             boolean isDay = current.optInt("is_day", 1) == 1;
+            double wind = current.optDouble("wind_speed_10m", Double.NaN);
             boolean arabic = "ar".equals(Prefs.language(context));
 
             String[] highLow = readTodayHighLow(json, String.valueOf(current.optString("time", "")));
@@ -50,7 +54,7 @@ final class WeatherWorker {
             String place = city.isEmpty()
                     ? (arabic ? "تطبيق الطقس" : "Weather")
                     : (arabic ? "الطقس في " + city : "Weather in " + city);
-            String title = place + " · " + slotLabel(hour, arabic);
+            String title = place + " · " + slotLabel(hour, minute, arabic);
             String tempText = Double.isNaN(temp) ? "--°" : Math.round(temp) + "°";
             String condition = conditionText(code, arabic);
             String range = arabic
@@ -60,12 +64,83 @@ final class WeatherWorker {
             String summary = tempText + " · " + condition + " · " + range;
             String bigText = nowLabel + ": " + tempText + " · " + condition + "\n" + range;
 
-            // Distinct IDs keep all four daily notifications visible instead of replacing each other.
-            postNotification(context, title, summary, bigText, iconFor(code, isDay), 1000 + hour);
+            String alerts = alertLines(context, json, temp, wind, arabic);
+            if (!alerts.isEmpty()) bigText += "\n" + alerts;
+
+            // Distinct IDs keep all daily notifications visible instead of replacing each other.
+            postNotification(context, title, summary, bigText, iconFor(code, isDay), 1000 + hour * 60 + minute);
+
+            // Keep the home-screen widget in sync with the freshest data.
+            WeatherWidgetProvider.updateFromWeather(context, temp, code, isDay, city,
+                    highLow[0], highLow[1], arabic);
         } catch (Throwable t) {
             // A failed fetch must not retry endlessly — the next slot will try again.
             Log.w(TAG, "Weather notification fetch failed", t);
         }
+    }
+
+    /** Builds the extra warning lines from the user's personal alert thresholds. */
+    private static String alertLines(Context context, JSONObject json, double temp, double wind,
+                                     boolean arabic) {
+        try {
+            String raw = Prefs.alertRules(context);
+            if (raw == null || raw.trim().isEmpty()) return "";
+            JSONObject rules = new JSONObject(raw);
+            if (!rules.optBoolean("enabled", true)) return "";
+
+            double heat = rules.optDouble("heat", 38);
+            double rainLimit = rules.optDouble("rain", 60);
+            double windLimit = rules.optDouble("wind", 35);
+            double rain = dailyMax(json, "precipitation_probability_max");
+
+            List<String> lines = new ArrayList<>();
+            if (Double.isFinite(temp) && temp >= heat) {
+                lines.add(arabic
+                        ? "🔥 تنبيه حر: أعلى من حدك (" + Math.round(heat) + "°س)"
+                        : "🔥 Heat alert: above your " + Math.round(heat) + "°C limit");
+            }
+            if (Double.isFinite(rain) && rain >= rainLimit) {
+                lines.add(arabic
+                        ? "🌧️ تنبيه مطر: احتمال " + Math.round(rain) + "%"
+                        : "🌧️ Rain alert: " + Math.round(rain) + "% chance");
+            }
+            if (Double.isFinite(wind) && wind >= windLimit) {
+                lines.add(arabic
+                        ? "💨 تنبيه رياح: " + Math.round(wind) + " كم/س"
+                        : "💨 Wind alert: " + Math.round(wind) + " km/h");
+            }
+            StringBuilder joined = new StringBuilder();
+            for (int i = 0; i < lines.size(); i++) {
+                if (i > 0) joined.append('\n');
+                joined.append(lines.get(i));
+            }
+            return joined.toString();
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    private static double dailyMax(JSONObject json, String field) {
+        JSONObject daily = json.optJSONObject("daily");
+        if (daily == null) return Double.NaN;
+        JSONArray values = daily.optJSONArray(field);
+        if (values == null || values.length() == 0) return Double.NaN;
+        double max = Double.NaN;
+        for (int i = 0; i < values.length(); i++) {
+            Object value = values.opt(i);
+            if (value == null || JSONObject.NULL.equals(value)) continue;
+            double parsed;
+            try {
+                parsed = value instanceof Number
+                        ? ((Number) value).doubleValue()
+                        : Double.parseDouble(String.valueOf(value));
+            } catch (NumberFormatException ignored) {
+                continue;
+            }
+            if (!Double.isFinite(parsed)) continue;
+            if (!Double.isFinite(max) || parsed > max) max = parsed;
+        }
+        return max;
     }
 
     /** Returns {max, min} for today, falling back to "--" when Open-Meteo omits them. */
@@ -103,20 +178,24 @@ final class WeatherWorker {
         }
     }
 
-    private static String slotLabel(int hour, boolean arabic) {
+    private static String slotLabel(int hour, int minute, boolean arabic) {
+        String suffixArabic = hour < 12 ? "صباحاً" : (hour < 17 ? "ظهراً" : "مساءً");
         if (arabic) {
-            if (hour == 7) return "7 صباحاً";
-            if (hour == 12) return "12 ظهراً";
-            if (hour == 18) return "6 مساءً";
-            return "10 مساءً";
+            int display = hour % 12;
+            if (display == 0) display = 12;
+            String result = display + " " + suffixArabic;
+            if (minute > 0) result = display + ":" + String.format(java.util.Locale.US, "%02d", minute) + " " + suffixArabic;
+            return result;
         }
-        if (hour == 7) return "7 AM";
-        if (hour == 12) return "12 PM";
-        if (hour == 18) return "6 PM";
-        return "10 PM";
+        String suffix = hour < 12 ? "AM" : "PM";
+        int display = hour % 12;
+        if (display == 0) display = 12;
+        return minute > 0
+                ? String.format(java.util.Locale.US, "%d:%02d %s", display, minute, suffix)
+                : display + " " + suffix;
     }
 
-    private static int iconFor(int code, boolean isDay) {
+    static int iconFor(int code, boolean isDay) {
         if (code >= 95) return R.drawable.ic_stat_thunder;
         if ((code >= 71 && code <= 77) || code == 85 || code == 86) return R.drawable.ic_stat_snow;
         if ((code >= 51 && code <= 57) || (code >= 61 && code <= 67) || (code >= 80 && code <= 82)) {
@@ -162,7 +241,7 @@ final class WeatherWorker {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationChannel channel = new NotificationChannel(
                     CHANNEL_ID, "Weather updates", NotificationManager.IMPORTANCE_DEFAULT);
-            channel.setDescription("Four updates daily: 7 AM, noon, 6 PM and 10 PM");
+            channel.setDescription("Daily weather updates at the times you choose");
             manager.createNotificationChannel(channel);
         }
 
@@ -190,7 +269,7 @@ final class WeatherWorker {
         }
     }
 
-    private static String conditionText(int code, boolean arabic) {
+    static String conditionText(int code, boolean arabic) {
         if (arabic) {
             if (code == 0) return "صافٍ";
             if (code == 1) return "صافٍ غالباً";
